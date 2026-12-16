@@ -44,8 +44,43 @@ header p { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
 .uncertainty.level-medium { color: #8a6a12; }
 .uncertainty.level-high { color: #9c2f22; }
 
-.sources { margin-top: 6px; font-size: 13px; color: var(--muted); }
-.sources span { display: inline-block; margin-right: 8px; color: var(--accent); }
+.sources { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.sources-label { margin-right: 6px; }
+.source-chip {
+  border: 1px solid var(--line); background: var(--card); color: var(--accent);
+  border-radius: 999px; padding: 2px 9px; margin: 0 6px 6px 0; font-size: 12px;
+  cursor: pointer;
+}
+.source-chip:hover { border-color: var(--accent); }
+
+.record-card {
+  margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fffdfa; font-size: 13px; line-height: 1.55;
+}
+.record-card.error { border-color: #e0b4ae; color: #9c2f22; }
+.record-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.result-tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #eef4f1; }
+.result-Reject { background: #f6ecea; }
+.result-Waiting { background: #f5f0e2; }
+.muted { color: var(--muted); }
+
+.badge {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  background: #eef4f1; color: var(--muted); font-size: 12px; margin-right: 8px;
+}
+.level-medium .badge { background: #f5f0e2; color: #8a6a12; }
+.level-high .badge { background: #f6ecea; color: #9c2f22; }
+.reason { color: var(--muted); }
+
+.check { margin-left: 8px; font-size: 12px; }
+.check.ok { color: var(--accent); }
+.check.bad { color: #9c2f22; }
+.trace .failed { color: #9c2f22; }
+.trace .tag {
+  margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 999px;
+  background: #f5f0e2; color: #8a6a12;
+}
+.trace .summary { color: var(--muted); font-size: 12px; }
 
 .trace { margin-top: 8px; font-size: 13px; }
 .trace summary { cursor: pointer; color: var(--muted); }

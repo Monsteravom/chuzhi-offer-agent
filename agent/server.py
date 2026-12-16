@@ -61,6 +61,18 @@ def create_app() -> FastAPI:
             ).fetchall()
         return {"run": run, "steps": steps}
 
+    @application.get("/api/records/{app_id}")
+    def get_record(app_id: int):
+        from agent.tools import call_tool
+
+        with connect() as conn:
+            result = call_tool(conn, "get_application_detail", {"id": app_id})
+        if not result["ok"]:
+            raise HTTPException(status_code=400, detail=result["message"])
+        if not result["data"]["found"]:
+            raise HTTPException(status_code=404, detail="record not found")
+        return result["data"]
+
     @application.get("/api/health")
     def health():
         database = "ok"

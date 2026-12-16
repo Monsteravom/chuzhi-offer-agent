@@ -128,6 +128,25 @@ def test_health_reports_database_and_mode(client):
     assert body["mode"] in ("fallback", "auto", "llm")
 
 
+def test_records_endpoint_serves_source_details(client):
+    from common.db import connect
+
+    with connect() as conn:
+        record_id = conn.execute("SELECT id FROM applications LIMIT 1").fetchone()["id"]
+
+    response = client.get(f"/api/records/{record_id}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["found"] is True
+    assert body["record"]["id"] == record_id
+    assert "school_match" in body and "undergrad_match" in body
+
+
+def test_records_endpoint_404_for_unknown_id(client):
+    response = client.get("/api/records/999999999")
+    assert response.status_code == 404
+
+
 def test_client_disconnect_marks_run_cancelled():
     app = create_app()
     with TestClient(app):

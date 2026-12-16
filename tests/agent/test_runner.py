@@ -1,0 +1,82 @@
+"""Runner + CLI seam tests: fallback planner routing, trace persistence."""
+
+from __future__ import annotations
+
+import pytest
+
+from agent.cli import main as cli_main
+from agent.runner import run_agent
+
+pytestmark = pytest.mark.integration
+
+
+def test_planner_routes_school_resolution_question(db):
+    answer = run_agent(db, "NEU 是什么档位的学校？")
+
+    assert answer.run_id
+    assert answer.mode == "fallback"
+    assert "Northeastern University" in answer.text
+    assert answer.steps, "resolve question must produce a tool step"
+    assert answer.steps[0]["tool"] == "resolve_school_name"
+
+
+def test_planner_routes_search_question_with_filters(db):
+    answer = run_agent(db, "CMU 2021 年秋季的申请结果有哪些？")
+
+    tools = [s["tool"] for s in answer.steps]
+    assert "search_offers" in tools
+    search_step = next(s for s in answer.steps if s["tool"] == "search_offers")
+    filters = search_step["args"]["filters"]
+    assert filters["school"] == "CMU"     # ambiguous abbreviation: search the raw name
+    assert filters["admission_year"] == "2021"
+    assert answer.sources, "search answer must cite source ids"
+    assert answer.text
+
+
+def test_search_answer_counts_match_tool_output(db):
+    # NEU is the raw spelling present in the data; the full English name
+    # appears only as the standard form. Ambiguity (Northeastern vs
+    # Northwestern) means the planner searches the raw name.
+    answer = run_agent(db, "列出 NEU 的申请记录")
+
+    search_step = next(s for s in answer.steps if s["tool"] == "search_offers")
+    assert search_step["row_count"] > 0
+    assert "（共 " in answer.text
+    assert answer.sources
+
+
+def test_out_of_scope_question_skips_tools(db):
+    answer = run_agent(db, "今天天气怎么样？")
+
+    assert answer.steps == []
+    assert answer.uncertainty["level"] == "high"
+    assert answer.run_id
+
+
+def test_run_and_steps_are_persisted(db):
+    answer = run_agent(db, "列出 NEU 的申请记录")
+
+    run_row = db.execute(
+        "SELECT mode, status, question, answer FROM agent_run WHERE run_id = %s",
+        (answer.run_id,),
+    ).fetchone()
+    assert run_row["status"] == "ok"
+    assert run_row["mode"] == "fallback"
+    assert run_row["answer"]
+
+    step_rows = db.execute(
+        "SELECT tool_name, args, ok FROM agent_step WHERE run_id = %s ORDER BY step_no",
+        (answer.run_id,),
+    ).fetchall()
+    assert [r["tool_name"] for r in step_rows] == [s["tool"] for s in answer.steps]
+    assert all(r["ok"] for r in step_rows)
+
+
+def test_cli_prints_answer_trace_and_run_id(db, capsys):
+    exit_code = cli_main(["NEU 是什么档位的学校？"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Northeastern University" in out
+    assert "resolve_school_name" in out
+    assert "run_id" in out

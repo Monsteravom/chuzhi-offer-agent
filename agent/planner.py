@@ -1,0 +1,224 @@
+"""Deterministic fallback planner (no LLM key required).
+
+Routes a natural-language question to tools and renders an answer purely
+from tool outputs — no hardcoded school facts. The LLM path (ticket #12)
+produces the same AgentAnswer shape with mode='llm'.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from agent.tools import call_tool
+
+RESOLVE_CUES = ("档位", "档次", "什么档", "层次", "对应哪所", "全称", "是哪所学校", "什么学校")
+SEARCH_CUES = ("哪些", "列出", "查", "结果", "申请", "offer", "Offer", "录取", "拒")
+YEAR_RE = re.compile(r"(19|20)\d{2}")
+SEMESTER_RE = re.compile(r"(秋季|春季|夏季|fall|spring|summer)", re.IGNORECASE)
+RESULT_RE = re.compile(r"(AD无奖|AD小奖|Offer|offer|拒绝|被拒|拒信|待定|Waiting|waiting)")
+DEGREE_RE = re.compile(r"\b(MS|MEng|Meng|PhD|MA|MPH)\b|硕士|博士")
+LATIN_RUN_RE = re.compile(r"[A-Za-z][A-Za-z.&#@]{1,30}")
+CJK_SCHOOL_RE = re.compile(r"[一-鿿]{2,8}(?=大学|学院)")
+QUOTE_RE = re.compile(r"[「\"“]([^」\"”]+)[」\"”]")
+
+# Latin runs that appear in questions but are not school names.
+LATIN_STOP = {"ms", "phd", "cs", "ee", "it", "ma", "the", "of", "at", "in", "a", "an", "ok", "w"}
+
+
+@dataclass
+class AgentAnswer:
+    question: str
+    mode: str
+    text: str
+    sources: list[int] = field(default_factory=list)
+    uncertainty: dict = field(default_factory=lambda: {"level": "low", "reason": ""})
+    steps: list[dict] = field(default_factory=list)
+    run_id: str | None = None
+
+
+def _step(tool: str, args: dict, result: dict, elapsed_ms: int) -> dict:
+    data = result.get("data") or {}
+    rows = data.get("rows") if isinstance(data, dict) else None
+    return {
+        "tool": tool,
+        "args": args,
+        "ok": bool(result.get("ok")),
+        "duration_ms": elapsed_ms,
+        "row_count": len(rows) if rows is not None else None,
+        "truncated": data.get("truncated") if isinstance(data, dict) else None,
+        "error_code": result.get("error_code"),
+        "summary": _summary(tool, result),
+    }
+
+
+def _summary(tool: str, result: dict) -> str:
+    if not result.get("ok"):
+        return f"{result.get('error_code')}: {result.get('message')}"
+    data = result["data"]
+    if tool == "resolve_school_name":
+        return (
+            f"{data['standard_name'] or '(unresolved)'} "
+            f"method={data['match_method']} review={data['needs_review']}"
+        )
+    if tool == "search_offers":
+        return f"total={data['total']} returned={len(data['rows'])}"
+    return "ok"
+
+
+def _school_token(question: str) -> str | None:
+    quoted = QUOTE_RE.search(question)
+    if quoted:
+        return quoted.group(1).strip()
+    for match in CJK_SCHOOL_RE.finditer(question):
+        return match.group(0)
+    for match in LATIN_RUN_RE.finditer(question):
+        token = match.group(0).rstrip(".&#@")
+        if token.lower() not in LATIN_STOP and len(token) >= 2:
+            return token
+    return None
+
+
+SEMESTER_MAP = {"秋季": "Fall", "fall": "Fall", "春季": "Spring", "spring": "Spring", "夏季": "Summer", "summer": "Summer"}
+
+
+def _extract_filters(question: str) -> dict[str, str]:
+    filters: dict[str, str] = {}
+    if (year := YEAR_RE.search(question)) and 2013 <= int(year.group(0)) <= 2025:
+        filters["admission_year"] = year.group(0)
+    if (semester := SEMESTER_RE.search(question)):
+        mapped = SEMESTER_MAP.get(semester.group(0).lower())
+        if mapped:
+            filters["admission_semester"] = mapped
+    if (result := RESULT_RE.search(question)):
+        word = result.group(0)
+        if word in ("拒绝", "被拒", "拒信"):
+            filters["application_result"] = "Reject"
+        elif word in ("待定", "Waiting", "waiting"):
+            filters["application_result"] = "Waiting"
+        elif word.lower() == "offer":
+            filters["application_result"] = "Offer"
+    if (degree := DEGREE_RE.search(question)):
+        word = degree.group(0)
+        filters["degree"] = {"硕士": "MS", "博士": "PhD"}.get(word, word)
+    return {k: v for k, v in filters.items() if v}
+
+
+class FallbackPlanner:
+    """Rule-based routing: school-tier questions resolve, listing questions search."""
+
+    def answer(self, conn, question: str) -> AgentAnswer:
+        question = question.strip()
+        token = _school_token(question)
+        wants_resolve = any(cue in question for cue in RESOLVE_CUES)
+        wants_search = any(cue in question for cue in SEARCH_CUES)
+
+        steps: list[dict] = []
+        uncertainty = {"level": "low", "reason": ""}
+
+        if not wants_resolve and not wants_search and not token:
+            return AgentAnswer(
+                question=question,
+                mode="fallback",
+                text=(
+                    "我只能回答与留学申请数据有关的问题：校名对应与档位查询、"
+                    "按学校/专业/学位/年份/结果检索申请记录、按维度统计录取情况。"
+                    "这个问题超出了我的能力范围。"
+                ),
+                uncertainty={"level": "high", "reason": "问题不在数据问答范围内，未调用任何工具"},
+                steps=[],
+            )
+
+        standard_name: str | None = None
+        resolution_note = ""
+        if token:
+            started = _now()
+            result = call_tool(conn, "resolve_school_name", {"raw_name": token})
+            steps.append(_step("resolve_school_name", {"raw_name": token}, result, _since(started)))
+            if result["ok"]:
+                data = result["data"]
+                standard_name = data.get("standard_name")
+                if data.get("needs_review") and data.get("candidates"):
+                    names = [c["standard_name"] for c in data["candidates"]]
+                    resolution_note = (
+                        f"「{token}」可能指多所学校：{'、'.join(names)}。"
+                        f"以下结果按原文「{token}」检索，未替你选择其中之一。"
+                    )
+                    uncertainty = {"level": "medium", "reason": "校名缩写存在歧义，按原文检索"}
+                elif standard_name:
+                    band = data.get("rank_band")
+                    resolution_note = (
+                        f"「{token}」→ {standard_name}"
+                        + (f"（{band}）" if band else "")
+                        + f"，匹配方法 {data['match_method']}，置信度 {data['confidence']}。"
+                    )
+
+        if wants_resolve and not wants_search:
+            text = resolution_note or f"未能识别「{token}」对应的学校。" if token else "请告诉我你想查询哪所学校。"
+            if token and not standard_name and not resolution_note:
+                uncertainty = {"level": "medium", "reason": "该写法未能匹配到标准校名"}
+            return AgentAnswer(
+                question=question, mode="fallback", text=text,
+                uncertainty=uncertainty, steps=steps,
+            )
+
+        # Search route.
+        filters = _extract_filters(question)
+        school_filter = standard_name or (token or "")
+        if school_filter:
+            filters.setdefault("school", school_filter)
+        started = _now()
+        search = call_tool(conn, "search_offers", {"filters": filters})
+        steps.append(_step("search_offers", {"filters": filters}, search, _since(started)))
+
+        if not search["ok"]:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=f"检索工具出错：{search['message']}",
+                uncertainty={"level": "high", "reason": f"工具失败 {search['error_code']}"},
+                steps=steps,
+            )
+
+        data = search["data"]
+        rows = data["rows"]
+        if data["total"] == 0:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=(resolution_note or "") + "没有找到符合条件的申请记录。",
+                uncertainty={"level": "medium", "reason": "查询无结果：可能是该写法未出现或筛选过窄"},
+                steps=steps,
+            )
+
+        shown = _render_rows(rows)
+        truncation = (
+            f"（共 {data['total']} 条，显示前 {len(rows)} 条）" if data["truncated"]
+            else f"（共 {data['total']} 条）"
+        )
+        text = (resolution_note or "") + f"检索到{truncation}：\n{shown}"
+        if uncertainty["level"] == "low" and data["truncated"]:
+            uncertainty = {"level": "medium", "reason": "结果超出单次显示上限，已截断"}
+        return AgentAnswer(
+            question=question, mode="fallback", text=text,
+            sources=[row["id"] for row in rows], uncertainty=uncertainty, steps=steps,
+        )
+
+
+def _render_rows(rows: list[dict]) -> str:
+    lines = []
+    for row in rows:
+        school = row.get("school_standard_name") or row.get("school_name") or "?"
+        program = row.get("specific_program_name") or row.get("major") or ""
+        line = (
+            f"- #{row['id']} {school} | {program} | 结果 {row['application_result']}"
+            f" | {row.get('admission_year') or '?'} {row.get('admission_semester') or ''}".rstrip()
+        )
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _now() -> float:
+    return __import__("time").monotonic()
+
+
+def _since(started: float) -> int:
+    return int((__import__("time").monotonic() - started) * 1000)

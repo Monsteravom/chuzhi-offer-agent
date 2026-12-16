@@ -60,3 +60,17 @@ def test_multi_target_aliases_have_all_candidates_in_file():
     # never silently to one.
     for abbreviation, expected_count in (("CMU", 2), ("USC", 2), ("OSU", 3), ("UW", 2)):
         assert len(grouped[normalize(abbreviation)]) == expected_count, abbreviation
+
+
+def test_undergrad_alias_file_covers_mainland_abbreviations():
+    keys = {normalize(alias) for alias, _ in _alias_rows(UNDERGRAD)}
+    for abbreviation in ("ZJU", "BUPT", "复旦", "浙大", "BUAA", "北邮", "中科大"):
+        assert normalize(abbreviation) in keys, abbreviation
+
+
+def test_undergrad_alias_targets_exist_in_reference_set(db):
+    refs = load_resolver(db)
+    known = {ref.standard_name for ref in refs._refs[UNDERGRAD]}
+    targets = {standard for _, standard in _alias_rows(UNDERGRAD)}
+    unknown = targets - known
+    assert not unknown, f"undergrad alias targets not in soft rank: {sorted(unknown)}"

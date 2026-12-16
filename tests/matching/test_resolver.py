@@ -108,3 +108,41 @@ def test_three_way_alias_goes_to_review_with_all_candidates(resolver):
         "Oklahoma State University",
         "Oregon State University",
     }
+
+
+def test_undergrad_alias_hit_carries_soft_rank_tier(resolver):
+    resolution = resolver.resolve("ZJU", UNDERGRAD)
+
+    assert resolution.standard_name == "浙江大学"
+    assert resolution.match_method == "alias"
+    assert resolution.confidence == 0.90
+    assert resolution.rank_band == "双一流/985/211"
+    assert resolution.rank_text == "3"
+
+
+def test_undergrad_aliases_hit_chinese_short_names(resolver):
+    assert resolver.resolve("浙大", UNDERGRAD).standard_name == "浙江大学"
+    assert resolver.resolve("复旦", UNDERGRAD).standard_name == "复旦大学"
+    assert resolver.resolve("BUAA", UNDERGRAD).standard_name == "北京航空航天大学"
+    assert resolver.resolve("北邮", UNDERGRAD).standard_name == "北京邮电大学"
+
+
+def test_cross_entity_aliases_do_not_leak(resolver):
+    # UCSD is an applied-school alias; as an undergrad school it means the
+    # applicant studied in the US — soft rank has no such row, so it must
+    # stay unmatched rather than resolve to anything.
+    applied = resolver.resolve("UCSD", APPLIED)
+    undergrad = resolver.resolve("UCSD", UNDERGRAD)
+    assert applied.standard_name == "University of California, San Diego"
+    assert undergrad.match_method == "unmatched"
+
+
+def test_ambiguous_undergrad_abbreviation_jiaoda_goes_to_review(resolver):
+    resolution = resolver.resolve("交大", UNDERGRAD)
+
+    assert resolution.needs_review is True
+    assert {c.standard_name for c in resolution.candidates} == {
+        "上海交通大学",
+        "西安交通大学",
+        "北京交通大学",
+    }

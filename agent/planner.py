@@ -111,7 +111,21 @@ def _extract_filters(question: str) -> dict[str, str]:
 class FallbackPlanner:
     """Rule-based routing: school-tier questions resolve, listing questions search."""
 
-    def answer(self, conn, question: str) -> AgentAnswer:
+    def _emit(self, event_type: str, payload: dict) -> None:
+        if getattr(self, "_on_event", None):
+            self._on_event(event_type, payload)
+
+    def _call(self, conn, steps: list[dict], name: str, args: dict) -> dict:
+        self._emit("tool_start", {"tool": name, "args": args})
+        started = _now()
+        result = call_tool(conn, name, args)
+        step = _step(name, args, result, _since(started))
+        steps.append(step)
+        self._emit("tool_end", {"step_no": len(steps), "step": step})
+        return result
+
+    def answer(self, conn, question: str, on_event=None) -> AgentAnswer:
+        self._on_event = on_event
         question = question.strip()
         token = _school_token(question)
         wants_resolve = any(cue in question for cue in RESOLVE_CUES)
@@ -141,9 +155,7 @@ class FallbackPlanner:
         standard_name: str | None = None
         resolution_note = ""
         if token:
-            started = _now()
-            result = call_tool(conn, "resolve_school_name", {"raw_name": token})
-            steps.append(_step("resolve_school_name", {"raw_name": token}, result, _since(started)))
+            result = self._call(conn, steps, "resolve_school_name", {"raw_name": token})
             if result["ok"]:
                 data = result["data"]
                 standard_name = data.get("standard_name")
@@ -197,9 +209,7 @@ class FallbackPlanner:
         school_filter = standard_name or (token or "")
         if school_filter:
             filters.setdefault("school", school_filter)
-        started = _now()
-        search = call_tool(conn, "search_offers", {"filters": filters})
-        steps.append(_step("search_offers", {"filters": filters}, search, _since(started)))
+        search = self._call(conn, steps, "search_offers", {"filters": filters})
 
         if not search["ok"]:
             return AgentAnswer(
@@ -250,9 +260,7 @@ class FallbackPlanner:
         if school_filter:
             filters.setdefault("school", school_filter)
 
-        started = _now()
-        stats = call_tool(conn, "offer_stats", {"group_by": group_by, "filters": filters})
-        steps.append(_step("offer_stats", {"group_by": group_by, "filters": filters}, stats, _since(started)))
+        stats = self._call(conn, steps, "offer_stats", {"group_by": group_by, "filters": filters})
 
         if not stats["ok"]:
             return AgentAnswer(
@@ -292,9 +300,7 @@ class FallbackPlanner:
         )
 
     def _answer_detail(self, conn, question, app_id, steps):
-        started = _now()
-        detail = call_tool(conn, "get_application_detail", {"id": app_id})
-        steps.append(_step("get_application_detail", {"id": app_id}, detail, _since(started)))
+        detail = self._call(conn, steps, "get_application_detail", {"id": app_id})
 
         if not detail["ok"]:
             return AgentAnswer(

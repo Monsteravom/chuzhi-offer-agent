@@ -156,7 +156,7 @@ def test_search_tool_failure_degrades_not_crashes(db, monkeypatch):
 def test_planner_crash_persists_error_run(db, monkeypatch):
     from agent import runner as runner_module
 
-    def broken_answer(self, conn, question):
+    def broken_answer(self, conn, question, on_event=None):
         raise RuntimeError("planner exploded")
 
     monkeypatch.setattr(runner_module.FallbackPlanner, "answer", broken_answer)

@@ -16,6 +16,7 @@ from pathlib import Path
 from psycopg.rows import dict_row
 
 from common.db import transaction
+from common.sql import split_statements
 
 GROUPS = ("core", "mapping")
 CHECKS_DIR = Path(__file__).resolve().parent / "checks"
@@ -34,7 +35,10 @@ def main(argv: list[str]) -> int:
         with conn.cursor(row_factory=dict_row) as cur:
             for group in selected:
                 sql = (CHECKS_DIR / f"{group}.sql").read_text(encoding="utf-8")
-                cur.execute(sql)
+                # Execute on this group's dict_row cursor so the final
+                # SELECT result is fetchable below.
+                for statement in split_statements(sql):
+                    cur.execute(statement)
                 rows = cur.fetchall()
                 print(f"--- {group} ---")
                 for row in rows:

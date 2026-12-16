@@ -19,7 +19,10 @@ LABELS = [
     ("needs-info", "d4c5f9", "Waiting on reporter for more information"),
     ("ready-for-agent", "0e8a16", "Fully specified, ready for an AFK agent"),
     ("ready-for-human", "1d76db", "Requires human implementation"),
+    ("wontfix", "ffffff", "Will not be actioned"),
 ]
+
+EXPECTED_REPO = "Monsteravom/chuzhi-offer-agent"
 
 
 def gh(*args: str) -> str:
@@ -66,12 +69,18 @@ def parse_ticket(path: Path) -> tuple[str, str, list[str], str]:
 
 def main() -> None:
     repo = gh("repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner")
+    if repo != EXPECTED_REPO:
+        raise SystemExit(
+            f"refusing to publish: target repo is {repo}, expected {EXPECTED_REPO}"
+        )
     ensure_labels()
 
     mapping: dict[str, int] = {}
+    expected_blockers: dict[str, list[str]] = {}
     rows: list[str] = []
     for path in sorted(ISSUES_DIR.glob("[0-9][0-9]-*.md")):
         number, title, blocked, body = parse_ticket(path)
+        expected_blockers[number] = blocked
         missing = [blocker for blocker in blocked if blocker not in mapping]
         if missing:
             raise SystemExit(f"ticket {number} lists blockers not yet published: {missing}")
@@ -112,7 +121,7 @@ def main() -> None:
             "--jq",
             ".issue_dependencies_summary.blocked_by",
         )
-        expected = len(parse_ticket(next(ISSUES_DIR.glob(f"{number}-*.md")))[2])
+        expected = len(expected_blockers[number])
         status = "ok" if int(payload) == expected else "MISMATCH"
         print(f"#{issue_number}: blocked_by={payload} expected={expected} {status}")
 

@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `Monsteravom/chuzhi-offer-agent`. Use the `gh` CLI for all operations.
+Issues live as GitHub issues in `Monsteravom/chuzhi-offer-agent`; effort specs live under `.scratch/<feature-slug>/spec.md` in this repo. Use the `gh` CLI for all issue operations. The `.scratch/<feature-slug>/issues/` files are drafting copies; the GitHub issue is authoritative once published.
 
 ## Conventions
 

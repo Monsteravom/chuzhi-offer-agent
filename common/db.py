@@ -8,7 +8,8 @@ from typing import Iterator
 import psycopg
 from psycopg.rows import dict_row
 
-from common.config import DATABASE_URL
+from common.config import DB_DIR, DATABASE_URL
+from common.sql import split_statements
 
 
 def connect() -> psycopg.Connection:
@@ -25,13 +26,12 @@ def transaction() -> Iterator[psycopg.Connection]:
         conn.close()
 
 
-def apply_schema(conn: psycopg.Connection) -> None:
-    from common.config import DB_DIR
-
-    sql = (DB_DIR / "schema.sql").read_text(encoding="utf-8")
+def run_script(conn: psycopg.Connection, sql: str) -> None:
+    """Execute every statement in a SQL script against one connection."""
     with conn.cursor() as cur:
-        # psycopg speaks the extended protocol: send one statement at a time.
-        for statement in sql.split(";"):
-            statement = statement.strip()
-            if statement:
-                cur.execute(statement)
+        for statement in split_statements(sql):
+            cur.execute(statement)
+
+
+def apply_schema(conn: psycopg.Connection) -> None:
+    run_script(conn, (DB_DIR / "schema.sql").read_text(encoding="utf-8"))

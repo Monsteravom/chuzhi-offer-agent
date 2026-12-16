@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in `Monsteravom/chuzhi-offer-agent`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live as GitHub issues in `Monsteravom/chuzhi-offer-agent`, managed with the `gh` CLI; effort specs live under `.scratch/<feature-slug>/spec.md`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -60,28 +60,28 @@ undergrad_coverage AS (
     FROM school_mapping WHERE entity_type = 'undergraduate_school'
 )
 SELECT 'every distinct raw school name has a mapping row' AS check_name,
-       ((SELECT n FROM missing) = 0 AND (SELECT n FROM missing_undergrad) = 0),
+       ((SELECT n FROM missing) = 0 AND (SELECT n FROM missing_undergrad) = 0) AS passed,
        (SELECT 'missing applied=' || (SELECT n FROM missing)::text
-            || ', missing undergrad=' || (SELECT n FROM missing_undergrad)::text)
+            || ', missing undergrad=' || (SELECT n FROM missing_undergrad)::text) AS detail
 UNION ALL
-SELECT 'school_mapping contains no orphan raw names',
-       ((SELECT n FROM orphans) = 0),
-       (SELECT (SELECT n FROM orphans)::text || ' orphan rows')
+SELECT 'school_mapping contains no orphan raw names' AS check_name,
+       ((SELECT n FROM orphans) = 0) AS passed,
+       (SELECT (SELECT n FROM orphans)::text || ' orphan rows') AS detail
 UNION ALL
-SELECT 'mapping standard names exist in their reference table',
-       ((SELECT n FROM bad_refs) = 0),
-       (SELECT (SELECT n FROM bad_refs)::text || ' dangling standard names')
+SELECT 'mapping standard names exist in their reference table' AS check_name,
+       ((SELECT n FROM bad_refs) = 0) AS passed,
+       (SELECT (SELECT n FROM bad_refs)::text || ' dangling standard names') AS detail
 UNION ALL
-SELECT 'needs_review never carries a standard name',
-       ((SELECT n FROM review_violations) = 0),
-       (SELECT (SELECT n FROM review_violations)::text || ' violations')
+SELECT 'needs_review never carries a standard name' AS check_name,
+       ((SELECT n FROM review_violations) = 0) AS passed,
+       (SELECT (SELECT n FROM review_violations)::text || ' violations') AS detail
 UNION ALL
-SELECT 'applied-school resolution coverage is at least 90%',
-       (SELECT coalesce(rate, 0) >= 0.90 FROM applied_coverage),
+SELECT 'applied-school resolution coverage is at least 90%' AS check_name,
+       (SELECT coalesce(rate, 0) >= 0.90 FROM applied_coverage) AS passed,
        (SELECT round(coalesce(rate, 0) * 100, 1)::text || '% of '
-            || total::text || ' raw names' FROM applied_coverage)
+            || total::text || ' raw names' FROM applied_coverage) AS detail
 UNION ALL
-SELECT 'undergraduate-school resolution coverage is at least 65%',
-       (SELECT coalesce(rate, 0) >= 0.65 FROM undergrad_coverage),
+SELECT 'undergraduate-school resolution coverage is at least 65%' AS check_name,
+       (SELECT coalesce(rate, 0) >= 0.65 FROM undergrad_coverage) AS passed,
        (SELECT round(coalesce(rate, 0) * 100, 1)::text || '% of '
-            || total::text || ' raw names' FROM undergrad_coverage);
+            || total::text || ' raw names' FROM undergrad_coverage) AS detail;

@@ -1,0 +1,69 @@
+"""Seam tests for the school-name resolver's public return value."""
+
+from __future__ import annotations
+
+import pytest
+
+from data_backend.matching.resolver import APPLIED, UNDERGRAD
+
+pytestmark = pytest.mark.integration
+
+
+def test_exact_applied_hit(resolver):
+    resolution = resolver.resolve("Carnegie Mellon University", APPLIED)
+
+    assert resolution.standard_name == "Carnegie Mellon University"
+    assert resolution.rank_band == "Top 21-30"
+    assert resolution.match_method == "exact"
+    assert resolution.confidence == 1.0
+    assert resolution.needs_review is False
+    assert resolution.candidates == ()
+
+
+def test_normalized_applied_hit_absorbs_case_and_punctuation(resolver):
+    resolution = resolver.resolve("UNIVERSITY OF WISCONSIN-MADISON", APPLIED)
+
+    assert resolution.standard_name == "University of Wisconsin--Madison"
+    assert resolution.match_method == "normalized"
+    assert resolution.confidence == 0.95
+    assert resolution.needs_review is False
+
+
+def test_exact_hit_survives_surrounding_whitespace(resolver):
+    resolution = resolver.resolve("Carnegie Mellon University  ", APPLIED)
+
+    assert resolution.match_method == "exact"
+    assert resolution.standard_name == "Carnegie Mellon University"
+
+
+def test_non_school_input_is_unmatched_not_review(resolver):
+    resolution = resolver.resolve("北京211", APPLIED)
+
+    assert resolution.standard_name is None
+    assert resolution.match_method == "unmatched"
+    assert resolution.confidence is None
+    assert resolution.needs_review is False
+    assert resolution.candidates == ()
+
+
+def test_undergrad_normalized_hit_via_english_name(resolver):
+    resolution = resolver.resolve("SHANTOU UNIVERSITY", UNDERGRAD)
+
+    assert resolution.standard_name == "汕头大学"
+    assert resolution.rank_band is None          # 软科层次 empty for this school
+    assert resolution.rank_text == "166"
+    assert resolution.match_method == "normalized"
+    assert resolution.confidence == 0.95
+
+
+def test_ambiguous_normalized_name_goes_to_review(resolver):
+    # Real reference collision: 台州学院 and 泰州学院 both normalize
+    # to the same English name key (taizhouuniversity).
+    resolution = resolver.resolve("Taizhou University", UNDERGRAD)
+
+    assert resolution.standard_name is None
+    assert resolution.needs_review is True
+    assert resolution.confidence is None
+    candidate_names = {c.standard_name for c in resolution.candidates}
+    assert candidate_names == {"台州学院", "泰州学院"}
+    assert all(c.score is None for c in resolution.candidates)

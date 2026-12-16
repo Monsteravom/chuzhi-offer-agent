@@ -15,7 +15,7 @@ FRONTEND_DIR = ROOT / "frontend"
 load_dotenv(ROOT / ".env")
 
 DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://lab:lab@localhost:5432/lab"
+    "DATABASE_URL", "postgresql://lab:lab@127.0.0.1:5432/lab"
 )
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()

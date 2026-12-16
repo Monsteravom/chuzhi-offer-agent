@@ -13,7 +13,24 @@ import psycopg
 from psycopg.rows import dict_row
 
 from data_backend.matching import policy
+from data_backend.matching.aliases import ALIAS_FILES, load_alias_table
+from data_backend.matching.entities import (
+    APPLIED,
+    ENTITY_TYPES,
+    UNDERGRAD,
+)
 from data_backend.matching.normalize import normalize
+
+__all__ = [
+    "APPLIED",
+    "UNDERGRAD",
+    "ENTITY_TYPES",
+    "Reference",
+    "MatchCandidate",
+    "Resolution",
+    "SchoolResolver",
+    "load_resolver",
+]
 
 APPLIED = "applied_school"
 UNDERGRAD = "undergraduate_school"
@@ -21,6 +38,7 @@ ENTITY_TYPES = (APPLIED, UNDERGRAD)
 
 METHOD_EXACT = "exact"
 METHOD_NORMALIZED = "normalized"
+METHOD_ALIAS = "alias"
 METHOD_UNMATCHED = "unmatched"
 
 
@@ -55,7 +73,12 @@ class Resolution:
 
 
 class SchoolResolver:
-    def __init__(self, applied: list[Reference], undergrad: list[Reference]):
+    def __init__(
+        self,
+        applied: list[Reference],
+        undergrad: list[Reference],
+        aliases: dict[str, dict[str, set[str]]] | None = None,
+    ):
         self._refs: dict[str, list[Reference]] = {
             APPLIED: applied,
             UNDERGRAD: undergrad,
@@ -64,6 +87,9 @@ class SchoolResolver:
             entity: {} for entity in ENTITY_TYPES
         }
         self._normalized: dict[str, dict[str, dict[str, Reference]]] = {
+            entity: {} for entity in ENTITY_TYPES
+        }
+        self._aliases: dict[str, dict[str, dict[str, Reference]]] = {
             entity: {} for entity in ENTITY_TYPES
         }
         for entity, refs in self._refs.items():
@@ -77,6 +103,24 @@ class SchoolResolver:
                     self._normalized[entity].setdefault(key, {})[
                         ref.standard_name
                     ] = ref
+        for entity, table in (aliases or {}).items():
+            for key, standards in table.items():
+                resolved = {}
+                for standard in standards:
+                    ref = self._by_standard(entity, standard)
+                    if ref is None:
+                        raise ValueError(
+                            f"alias {key!r} targets unknown standard name "
+                            f"{standard!r} for {entity}"
+                        )
+                    resolved[standard] = ref
+                self._aliases[entity][key] = resolved
+
+    def _by_standard(self, entity_type: str, standard_name: str) -> Reference | None:
+        for ref in self._refs[entity_type]:
+            if ref.standard_name == standard_name:
+                return ref
+        return None
 
     def _resolved(
         self, raw_name: str, entity_type: str, ref: Reference,
@@ -138,6 +182,15 @@ class SchoolResolver:
                 raw_name, entity_type, normalized_hits, METHOD_NORMALIZED
             )
 
+        alias_hits = self._aliases[entity_type].get(normalize(stripped), {})
+        if len(alias_hits) == 1:
+            return self._resolved(
+                raw_name, entity_type, next(iter(alias_hits.values())),
+                METHOD_ALIAS, policy.CONFIDENCE_ALIAS,
+            )
+        if len(alias_hits) > 1:
+            return self._ambiguous(raw_name, entity_type, alias_hits, METHOD_ALIAS)
+
         return Resolution(
             raw_name=raw_name,
             entity_type=entity_type,
@@ -185,4 +238,12 @@ def load_resolver(conn: psycopg.Connection) -> SchoolResolver:
             "ORDER BY standard_name"
         ).fetchall()
     ]
-    return SchoolResolver(applied=applied, undergrad=undergrad)
+    return SchoolResolver(
+        applied=applied,
+        undergrad=undergrad,
+        aliases={
+            entity: load_alias_table(entity)
+            for entity in ENTITY_TYPES
+            if ALIAS_FILES.get(entity) is not None
+        },
+    )

@@ -33,8 +33,10 @@ def test_build_writes_exactly_one_row_per_distinct_raw_name(db, resolver):
 def test_unmatched_raw_names_get_the_sentinel_method(db, resolver):
     build_all(db, resolver)
 
+    # PENNSTATE has no expansion in the reference set, so the alias file
+    # deliberately omits it: it must stay unmatched, not silently resolved.
     row = db.execute(
-        "SELECT * FROM school_mapping WHERE raw_name = 'CMU' AND entity_type = %s",
+        "SELECT * FROM school_mapping WHERE raw_name = 'PENNSTATE' AND entity_type = %s",
         (APPLIED,),
     ).fetchone()
     assert row is not None
@@ -52,7 +54,10 @@ def test_coverage_stats_reports_per_side_numbers(db, resolver):
     assert applied["rows"] == applied["methods"].get("unmatched", 0) + sum(
         n for m, n in applied["methods"].items() if m != "unmatched"
     )
-    assert applied["coverage"] < 0.20   # v1 is L1+L2 only: most names unmatched
+    # L3 alias layer landed (ticket #3): abbreviations resolve, unique-name
+    # coverage is far above the L1+L2 baseline but below the final target.
+    assert "alias" in applied["methods"]
+    assert applied["coverage"] > 0.20
     assert undergrad["rows"] > 0
 
 

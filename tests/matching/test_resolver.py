@@ -67,3 +67,44 @@ def test_ambiguous_normalized_name_goes_to_review(resolver):
     candidate_names = {c.standard_name for c in resolution.candidates}
     assert candidate_names == {"台州学院", "泰州学院"}
     assert all(c.score is None for c in resolution.candidates)
+
+
+def test_alias_single_target_hit(resolver):
+    resolution = resolver.resolve("NEU", APPLIED)
+
+    assert resolution.standard_name == "Northeastern University"
+    assert resolution.match_method == "alias"
+    assert resolution.confidence == 0.90
+    assert resolution.needs_review is False
+
+
+def test_alias_matches_case_insensitively_and_handles_campus_variants(resolver):
+    assert resolver.resolve("哥大", APPLIED).standard_name == "Columbia University"
+    assert resolver.resolve("NYU.TANDON", APPLIED).standard_name == "New York University"
+    assert (
+        resolver.resolve("UW-Madison", APPLIED).standard_name
+        == "University of Wisconsin--Madison"
+    )
+
+
+def test_multi_target_alias_goes_to_review(resolver):
+    resolution = resolver.resolve("CMU", APPLIED)
+
+    assert resolution.standard_name is None
+    assert resolution.match_method == "alias"
+    assert resolution.needs_review is True
+    assert {c.standard_name for c in resolution.candidates} == {
+        "Carnegie Mellon University",
+        "Central Michigan University",
+    }
+
+
+def test_three_way_alias_goes_to_review_with_all_candidates(resolver):
+    resolution = resolver.resolve("OSU", APPLIED)
+
+    assert resolution.needs_review is True
+    assert {c.standard_name for c in resolution.candidates} == {
+        "The Ohio State University",
+        "Oklahoma State University",
+        "Oregon State University",
+    }

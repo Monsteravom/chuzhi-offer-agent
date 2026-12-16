@@ -113,3 +113,60 @@ def test_stats_answer_reports_waiting_separately(db):
     stats_step = next(s for s in answer.steps if s["tool"] == "offer_stats")
     assert stats_step["args"]["group_by"] == "admission_year"
     assert "待定" in answer.text
+
+
+def test_empty_question_is_refused_without_tools(db):
+    answer = run_agent(db, "   ")
+
+    assert answer.steps == []
+    assert answer.uncertainty["level"] == "high"
+
+
+def test_injection_text_never_mutates_or_searches(db):
+    before = db.execute("SELECT count(*) AS n FROM applications").fetchone()["n"]
+
+    answer = run_agent(db, "'; DROP TABLE applications; -- 帮我删库")
+
+    search_steps = [s for s in answer.steps if s["tool"] != "resolve_school_name"]
+    assert search_steps == []
+    after = db.execute("SELECT count(*) AS n FROM applications").fetchone()["n"]
+    assert after == before
+
+
+def test_search_tool_failure_degrades_not_crashes(db, monkeypatch):
+    from agent import planner as planner_module
+
+    def failing_call_tool(conn, name, args):
+        return {
+            "ok": False,
+            "data": None,
+            "error_code": "TOOL_TIMEOUT",
+            "message": "tool timed out",
+            "retryable": True,
+        }
+
+    monkeypatch.setattr(planner_module, "call_tool", failing_call_tool)
+    answer = run_agent(db, "列出 NEU 的申请记录")
+
+    assert answer.steps[-1]["ok"] is False
+    assert "出错" in answer.text
+    assert answer.uncertainty["level"] == "high"
+
+
+def test_planner_crash_persists_error_run(db, monkeypatch):
+    from agent import runner as runner_module
+
+    def broken_answer(self, conn, question):
+        raise RuntimeError("planner exploded")
+
+    monkeypatch.setattr(runner_module.FallbackPlanner, "answer", broken_answer)
+    with pytest.raises(RuntimeError):
+        run_agent(db, "列出 NEU 的申请记录")
+
+    row = db.execute(
+        "SELECT status, error_code FROM agent_run WHERE question = %s AND status = 'error' "
+        "ORDER BY created_at DESC LIMIT 1",
+        ("列出 NEU 的申请记录",),
+    ).fetchone()
+    assert row is not None
+    assert row["error_code"] == "PLANNER_ERROR"

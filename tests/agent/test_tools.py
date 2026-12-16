@@ -211,3 +211,37 @@ def test_detail_rejects_bad_ids(db):
         result = call_tool(db, "get_application_detail", args)
         assert result["ok"] is False, args
         assert result["error_code"] == INVALID_PARAM
+
+
+def test_search_paging_returns_disjoint_pages(db):
+    first = call_tool(
+        db, "search_offers", {"filters": {"school": "CMU"}, "limit": 5, "offset": 0}
+    )["data"]
+    second = call_tool(
+        db, "search_offers", {"filters": {"school": "CMU"}, "limit": 5, "offset": 5}
+    )["data"]
+
+    first_ids = {r["id"] for r in first["rows"]}
+    second_ids = {r["id"] for r in second["rows"]}
+    assert first_ids and second_ids
+    assert not first_ids & second_ids
+    assert first["truncated"] is True
+    assert second["truncated"] is True
+
+
+def test_database_error_returns_retryable_envelope(db, monkeypatch):
+    import psycopg
+
+    def broken(conn, **kwargs):
+        raise psycopg.errors.ConnectionException("connection reset")
+
+    from agent.tools import TOOLS
+
+    TOOLS["boom"] = {"description": "broken", "schema": {}, "func": broken}
+    try:
+        result = call_tool(db, "boom", {})
+        assert result["ok"] is False
+        assert result["error_code"] == "DB_ERROR"
+        assert result["retryable"] is True
+    finally:
+        del TOOLS["boom"]

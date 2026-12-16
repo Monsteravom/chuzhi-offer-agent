@@ -176,6 +176,22 @@ class FallbackPlanner:
                 uncertainty=uncertainty, steps=steps,
             )
 
+        # Search route. A bare token with no search cues only proceeds when
+        # resolution produced something usable (a standard name, or an
+        # ambiguity worth searching by raw spelling) — garbage tokens stop here.
+        if not wants_search and not standard_name and "未识别" not in resolution_note and not (
+            "可能指多所" in resolution_note
+        ):
+            text = resolution_note or (
+                f"未能识别「{token}」对应的学校，无法检索。" if token else "请告诉我你想查询哪所学校或哪类记录。"
+            )
+            if token:
+                uncertainty = {"level": "medium", "reason": "该写法未能匹配到标准校名，未执行检索"}
+            return AgentAnswer(
+                question=question, mode="fallback", text=text,
+                uncertainty=uncertainty, steps=steps,
+            )
+
         # Search route.
         filters = _extract_filters(question)
         school_filter = standard_name or (token or "")

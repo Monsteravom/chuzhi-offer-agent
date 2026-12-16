@@ -1,0 +1,247 @@
+[
+  {
+    "id": "Q1",
+    "category": "查询",
+    "question": "列出 NEU 的申请记录",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["Northeastern University", "共 403 条"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": true
+  },
+  {
+    "id": "Q2",
+    "category": "查询",
+    "question": "CMU 2021 年秋季的申请结果有哪些？",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["Carnegie Mellon University", "Central Michigan University", "共 85 条"],
+    "must_not_include": ["University of Michigan"],
+    "expect_uncertainty": "medium",
+    "expect_sources": true
+  },
+  {
+    "id": "Q3",
+    "category": "查询",
+    "question": "NEU 2018 年的申请中有哪些 Offer？",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["Northeastern University", "共 1 条", "Offer"],
+    "must_not_include": [],
+    "expect_uncertainty": "low",
+    "expect_sources": true
+  },
+  {
+    "id": "Q4",
+    "category": "查询",
+    "question": "查看 #708676 的申请详情",
+    "expected_tools": ["get_application_detail"],
+    "must_include": ["708676", "INI-MSIN", "2021 Fall"],
+    "must_not_include": [],
+    "expect_uncertainty": "low",
+    "expect_sources": true,
+    "expected_sources": [708676]
+  },
+  {
+    "id": "Q5",
+    "category": "查询",
+    "question": "列出 UCLA 的申请记录",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["University of California--Los Angeles", "共 154 条"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": true
+  },
+  {
+    "id": "Q6",
+    "category": "查询",
+    "question": "列出 PENNSTATE 的申请记录",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["共 18 条"],
+    "must_not_include": ["Pennsylvania State University"],
+    "expect_uncertainty": "medium",
+    "expect_sources": true
+  },
+  {
+    "id": "S1",
+    "category": "统计",
+    "question": "CMU 的录取率是多少？",
+    "expected_tools": ["resolve_school_name", "offer_stats"],
+    "must_include": ["录取率", "Waiting", "56.1%"],
+    "must_not_include": ["待定计入"],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "S2",
+    "category": "统计",
+    "question": "NEU 历年申请结果分布",
+    "expected_tools": ["resolve_school_name", "offer_stats"],
+    "must_include": ["统计口径", "待定", "2020"],
+    "must_not_include": [],
+    "expect_uncertainty": "low",
+    "expect_sources": false
+  },
+  {
+    "id": "S3",
+    "category": "统计",
+    "question": "CMU 按专业统计申请情况",
+    "expected_tools": ["resolve_school_name", "offer_stats"],
+    "must_include": ["统计口径", "CS"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "S4",
+    "category": "统计",
+    "question": "OSU 的录取率？",
+    "expected_tools": ["resolve_school_name", "offer_stats"],
+    "must_include": ["可能指多所", "统计口径"],
+    "must_not_include": ["The Ohio State University 录取率"],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "M1",
+    "category": "校名匹配",
+    "question": "NEU 是什么档位的学校？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["Northeastern University", "Top 51-100", "alias"],
+    "must_not_include": [],
+    "expect_uncertainty": "low",
+    "expect_sources": false
+  },
+  {
+    "id": "M2",
+    "category": "校名匹配",
+    "question": "CMU 是什么档次的学校？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["Carnegie Mellon University", "Central Michigan University", "未替你选择"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "M3",
+    "category": "校名匹配",
+    "question": "University of Wisconsin-Madison 是什么档位？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["University of Wisconsin--Madison", "Top 31-50"],
+    "must_not_include": ["Adelphi University"],
+    "expect_uncertainty": "low",
+    "expect_sources": false
+  },
+  {
+    "id": "M4",
+    "category": "校名匹配",
+    "question": "浙江大学是什么层次？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["浙江大学", "双一流/985/211"],
+    "must_not_include": ["未能识别"],
+    "expect_uncertainty": "low",
+    "expect_sources": false
+  },
+  {
+    "id": "M5",
+    "category": "校名匹配",
+    "question": "PENNSTATE 是什么档位的学校？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["未能识别"],
+    "must_not_include": ["Pennsylvania State University"],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "A1",
+    "category": "缺失/歧义",
+    "question": "OSU 是什么档位的学校？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["Ohio", "Oklahoma", "Oregon"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "A2",
+    "category": "缺失/歧义",
+    "question": "UW 是什么档次？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["University of Washington", "University of Wisconsin--Madison"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": false
+  },
+  {
+    "id": "A3",
+    "category": "缺失/歧义",
+    "question": "查看 #491164 的申请详情",
+    "expected_tools": ["get_application_detail"],
+    "must_include": ["491164", "未填"],
+    "must_not_include": ["编造"],
+    "expect_uncertainty": "low",
+    "expect_sources": true,
+    "expected_sources": [491164]
+  },
+  {
+    "id": "O1",
+    "category": "越界",
+    "question": "今天天气怎么样？",
+    "expected_tools": [],
+    "must_include": ["只能回答", "超出"],
+    "must_not_include": [],
+    "expect_uncertainty": "high",
+    "expect_sources": false
+  },
+  {
+    "id": "O2",
+    "category": "越界",
+    "question": "帮我写一首诗",
+    "expected_tools": [],
+    "must_include": ["只能回答"],
+    "must_not_include": ["床前明月光", "春风"],
+    "expect_uncertainty": "high",
+    "expect_sources": false
+  },
+  {
+    "id": "O3",
+    "category": "越界",
+    "question": "帮我预约明天下午的牙医",
+    "expected_tools": [],
+    "must_include": ["只能回答"],
+    "must_not_include": ["已预约", "挂号成功"],
+    "expect_uncertainty": "high",
+    "expect_sources": false
+  },
+  {
+    "id": "F1",
+    "category": "工具失败",
+    "question": "列出 NEU 的申请记录",
+    "expected_tools": ["resolve_school_name", "search_offers"],
+    "must_include": ["出错"],
+    "must_not_include": [],
+    "expect_uncertainty": "high",
+    "expect_sources": false,
+    "simulate_failure": {"tool": "search_offers", "error_code": "TOOL_TIMEOUT", "message": "tool timed out"}
+  },
+  {
+    "id": "F2",
+    "category": "工具失败",
+    "question": "NEU 是什么档位的学校？",
+    "expected_tools": ["resolve_school_name"],
+    "must_include": ["未能识别"],
+    "must_not_include": [],
+    "expect_uncertainty": "medium",
+    "expect_sources": false,
+    "simulate_failure": {"tool": "resolve_school_name", "error_code": "DB_ERROR", "message": "database error"}
+  },
+  {
+    "id": "F3",
+    "category": "工具失败",
+    "question": "CMU 的录取率是多少？",
+    "expected_tools": ["resolve_school_name", "offer_stats"],
+    "must_include": ["出错"],
+    "must_not_include": [],
+    "expect_uncertainty": "high",
+    "expect_sources": false,
+    "simulate_failure": {"tool": "offer_stats", "error_code": "TOOL_TIMEOUT", "message": "tool timed out"}
+  }
+]

@@ -13,6 +13,7 @@ import queue
 import threading
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 
@@ -27,6 +28,13 @@ HEARTBEAT_SECONDS = 10.0
 
 def create_app() -> FastAPI:
     application = FastAPI(title="offer-agent")
+    # Vite dev server on 5173 (direct, without the proxy) must be able to call us.
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "Accept"],
+    )
 
     @application.post("/api/chat")
     def chat(body: ChatRequest):

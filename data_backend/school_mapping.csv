@@ -41,13 +41,13 @@ Baylor University,applied_school,Baylor University,Top 51-100,,exact,1.000,false
 BC,applied_school,,,,unmatched,,false,[]
 Bentley,applied_school,,,,unmatched,,false,[]
 BENTLEY,applied_school,,,,unmatched,,false,[]
-Bentley University,applied_school,,,,fuzzy,,true,"[{'score': 0.824, 'standard_name': 'Belmont University'}, {'score': 0.824, 'standard_name': 'Bradley University'}]"
+Bentley University,applied_school,,,,fuzzy,,false,"[{'score': 0.824, 'standard_name': 'Belmont University'}, {'score': 0.824, 'standard_name': 'Bradley University'}]"
 Berkeley,applied_school,"University of California, Berkeley",Top 11-20,,alias,0.900,false,[]
 BERKELEY,applied_school,"University of California, Berkeley",Top 11-20,,alias,0.900,false,[]
 BE@UCLA,applied_school,,,,unmatched,,false,[]
 BIA@SIT,applied_school,,,,unmatched,,false,[]
-BINGHAMTON,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.675, 'standard_name': 'Indiana University--Bloomington'}]"
-Binghamton，SUNY,applied_school,,,,fuzzy,,true,"[{'score': 0.831, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.648, 'standard_name': 'Brigham Young University'}]"
+BINGHAMTON,applied_school,Binghamton University--SUNY,Top 51-100,,manual,1.000,false,"[{'score': 0.9, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.675, 'standard_name': 'Indiana University--Bloomington'}]"
+Binghamton，SUNY,applied_school,Binghamton University--SUNY,Top 51-100,,manual,1.000,false,"[{'score': 0.831, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.648, 'standard_name': 'Brigham Young University'}]"
 "Bioengineering@UW, Seattle",applied_school,,,,unmatched,,false,[]
 Biomedical Engineering@UT Austin,applied_school,,,,unmatched,,false,[]
 biostat@brown,applied_school,,,,unmatched,,false,[]
@@ -134,7 +134,7 @@ Chemistry@BC,applied_school,,,,unmatched,,false,[]
 Chem@Pitt,applied_school,,,,unmatched,,false,[]
 Chem@University of Florida,applied_school,,,,fuzzy,,true,"[{'score': 0.905, 'standard_name': 'University of Florida'}, {'score': 0.809, 'standard_name': 'University of North Florida'}]"
 chicago,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Loyola University Chicago'}, {'score': 0.9, 'standard_name': 'University of Chicago'}]"
-Chicago,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Loyola University Chicago'}, {'score': 0.9, 'standard_name': 'University of Chicago'}]"
+Chicago,applied_school,University of Chicago,Top 11-20,,manual,1.000,false,"[{'score': 0.9, 'standard_name': 'Loyola University Chicago'}, {'score': 0.9, 'standard_name': 'University of Chicago'}]"
 Chicago Booth School of Business,applied_school,,,,unmatched,,false,[]
 Chicago University,applied_school,,,,fuzzy,,true,"[{'score': 0.839, 'standard_name': 'Ohio University'}, {'score': 0.788, 'standard_name': 'Lehigh University'}]"
 CINCINNATI,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'University of Cincinnati'}, {'score': 0.63, 'standard_name': 'Rensselaer Polytechnic Institute'}]"
@@ -147,7 +147,7 @@ CLARKU,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Clark Un
 Clemson,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Clemson University'}, {'score': 0.692, 'standard_name': 'University of Charleston'}]"
 CLEMSON,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Clemson University'}, {'score': 0.692, 'standard_name': 'University of Charleston'}]"
 Clemson University,applied_school,Clemson University,Top 51-100,,exact,1.000,false,[]
-Clumbia University,applied_school,Columbia University,Top 11-20,,fuzzy,0.971,false,[]
+Clumbia University,applied_school,Columbia University,Top 11-20,,manual,1.000,false,[]
 cmu,applied_school,,,,alias,,true,"[{'score': None, 'standard_name': 'Carnegie Mellon University'}, {'score': None, 'standard_name': 'Central Michigan University'}]"
 CMu,applied_school,,,,alias,,true,"[{'score': None, 'standard_name': 'Carnegie Mellon University'}, {'score': None, 'standard_name': 'Central Michigan University'}]"
 CMU,applied_school,,,,alias,,true,"[{'score': None, 'standard_name': 'Carnegie Mellon University'}, {'score': None, 'standard_name': 'Central Michigan University'}]"
@@ -250,7 +250,7 @@ CS@NEU,applied_school,,,,unmatched,,false,[]
 CS@NWU,applied_school,,,,unmatched,,false,[]
 CS@NYU,applied_school,,,,unmatched,,false,[]
 CS@NYU Tandon,applied_school,,,,unmatched,,false,[]
-cs@oregon state university,applied_school,Oregon State University,Top 100+,,fuzzy,0.955,false,[]
+cs@oregon state university,applied_school,Oregon State University,Top 100+,,manual,1.000,false,[]
 CS @OSU,applied_school,,,,unmatched,,false,[]
 CS@OSU,applied_school,,,,unmatched,,false,[]
 CS@Rice,applied_school,,,,unmatched,,false,[]
@@ -388,7 +388,7 @@ EE@Columbia,applied_school,,,,fuzzy,,true,"[{'score': 0.8, 'standard_name': 'Col
 EECS MEng,applied_school,,,,unmatched,,false,[]
 EECS@UCB,applied_school,,,,unmatched,,false,[]
 EE@NCSU,applied_school,,,,unmatched,,false,[]
-EE@Northwestern,applied_school,,,,fuzzy,,true,"[{'score': 0.831, 'standard_name': 'Northwestern University'}, {'score': 0.762, 'standard_name': 'Northeastern University'}]"
+EE@Northwestern,applied_school,Northwestern University,Top 10,,manual,1.000,false,"[{'score': 0.831, 'standard_name': 'Northwestern University'}, {'score': 0.762, 'standard_name': 'Northeastern University'}]"
 EE@NYU,applied_school,,,,unmatched,,false,[]
 EE@NYU-tandon,applied_school,,,,unmatched,,false,[]
 EE@PSU,applied_school,,,,unmatched,,false,[]
@@ -417,7 +417,7 @@ ETHZ &amp;&amp; Duke,applied_school,,,,unmatched,,false,[]
 Fairleigh Dickinson University,applied_school,,,,fuzzy,,true,"[{'score': 0.831, 'standard_name': 'Elon University'}, {'score': 0.807, 'standard_name': 'Boston University'}]"
 Fintech@UCB,applied_school,,,,unmatched,,false,[]
 Florida,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Florida A&M University'}, {'score': 0.9, 'standard_name': 'Florida Atlantic University'}]"
-fordham,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Fordham University'}, {'score': 0.655, 'standard_name': 'Miami University--Oxford'}]"
+fordham,applied_school,Fordham University,Top 51-100,,manual,1.000,false,"[{'score': 0.9, 'standard_name': 'Fordham University'}, {'score': 0.655, 'standard_name': 'Miami University--Oxford'}]"
 Fordham,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Fordham University'}, {'score': 0.655, 'standard_name': 'Miami University--Oxford'}]"
 FORDHAM,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Fordham University'}, {'score': 0.655, 'standard_name': 'Miami University--Oxford'}]"
 Fordham  BU,applied_school,,,,fuzzy,,true,"[{'score': 0.847, 'standard_name': 'Fordham University'}, {'score': 0.6, 'standard_name': 'Florida A&M University'}]"
@@ -508,7 +508,7 @@ IS@NEU,applied_school,,,,unmatched,,false,[]
 ISOM@UFL,applied_school,,,,unmatched,,false,[]
 ISU,applied_school,,,,unmatched,,false,[]
 IS@UIUC,applied_school,,,,unmatched,,false,[]
-ITP@NYU,applied_school,,,,unmatched,,false,[]
+ITP@NYU,applied_school,New York University,Top 21-30,,manual,1.000,false,[]
 "ITP@NYU, HCI/d@IUB, MIS@UMICH, MSIS@UT Austin",applied_school,,,,unmatched,,false,[]
 IUB,applied_school,Indiana University--Bloomington,Top 51-100,,alias,0.900,false,[]
 IUPUI,applied_school,,,,unmatched,,false,[]
@@ -808,14 +808,14 @@ purdue,applied_school,Purdue University--Main Campus,Top 31-50,,alias,0.900,fals
 Purdue,applied_school,Purdue University--Main Campus,Top 31-50,,alias,0.900,false,[]
 PURDUE,applied_school,Purdue University--Main Campus,Top 31-50,,alias,0.900,false,[]
 Purdue@stat,applied_school,,,,unmatched,,false,[]
-Purdue University,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Purdue University--Main Campus'}, {'score': 0.867, 'standard_name': 'Duke University'}]"
+Purdue University,applied_school,Purdue University--Main Campus,Top 31-50,,manual,1.000,false,"[{'score': 0.9, 'standard_name': 'Purdue University--Main Campus'}, {'score': 0.867, 'standard_name': 'Duke University'}]"
 "Purdue University, West Lafayette",applied_school,,,,fuzzy,,true,"[{'score': 0.836, 'standard_name': 'Duke University'}, {'score': 0.771, 'standard_name': 'Rice University'}]"
 Purdue WPI,applied_school,,,,unmatched,,false,[]
 QFRA@RPI,applied_school,,,,unmatched,,false,[]
 Quantitative Finance &amp; Risk Management Master’s program@Umich,applied_school,,,,unmatched,,false,[]
 Rej miips@cmu,applied_school,,,,unmatched,,false,[]
 Rensselaer Polytechnic Institute,applied_school,Rensselaer Polytechnic Institute,Top 51-100,,exact,1.000,false,[]
-Rensselaer Polytechnic Institute (RPI),applied_school,Rensselaer Polytechnic Institute,Top 51-100,,fuzzy,0.952,false,[]
+Rensselaer Polytechnic Institute (RPI),applied_school,Rensselaer Polytechnic Institute,Top 51-100,,manual,1.000,false,[]
 rice,applied_school,Rice University,Top 11-20,,alias,0.900,false,[]
 Rice,applied_school,Rice University,Top 11-20,,alias,0.900,false,[]
 RICE,applied_school,Rice University,Top 11-20,,alias,0.900,false,[]
@@ -932,11 +932,11 @@ Texas A&M University,applied_school,Texas A&M University,Top 51-100,,exact,1.000
 "Texas A&M University, College Station",applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Texas A&M University'}, {'score': 0.75, 'standard_name': 'Texas Tech University'}]"
 The George Washington University,applied_school,,,,fuzzy,,true,"[{'score': 0.945, 'standard_name': 'George Washington University'}, {'score': 0.831, 'standard_name': 'Elon University'}]"
 The University of Chicago,applied_school,,,,fuzzy,,true,"[{'score': 0.927, 'standard_name': 'University of Chicago'}, {'score': 0.81, 'standard_name': 'The University of Akron'}]"
-the University of Illinois at Urbana-Champaign,applied_school,,,,fuzzy,,true,"[{'score': 0.933, 'standard_name': 'University of Illinois Urbana-Champaign'}, {'score': 0.771, 'standard_name': 'The University of Akron'}]"
+the University of Illinois at Urbana-Champaign,applied_school,University of Illinois Urbana-Champaign,Top 31-50,,manual,1.000,false,"[{'score': 0.933, 'standard_name': 'University of Illinois Urbana-Champaign'}, {'score': 0.771, 'standard_name': 'The University of Akron'}]"
 The University of Michigan,applied_school,,,,fuzzy,,true,"[{'score': 0.833, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.791, 'standard_name': 'The University of Akron'}]"
 the University of Pittsburgh,applied_school,,,,fuzzy,,true,"[{'score': 0.936, 'standard_name': 'University of Pittsburgh'}, {'score': 0.745, 'standard_name': 'Temple University'}]"
-The University of Texas at Austin,applied_school,The University of Texas--Austin,Top 21-30,,fuzzy,0.963,false,[]
-The University of Texas at Dallas,applied_school,The University of Texas--Dallas,Top 100+,,fuzzy,0.963,false,[]
+The University of Texas at Austin,applied_school,The University of Texas--Austin,Top 21-30,,manual,1.000,false,[]
+The University of Texas at Dallas,applied_school,The University of Texas--Dallas,Top 100+,,manual,1.000,false,[]
 The University of Virginia,applied_school,,,,fuzzy,,true,"[{'score': 0.93, 'standard_name': 'University of Virginia'}, {'score': 0.791, 'standard_name': 'The University of Akron'}]"
 THU,applied_school,,,,unmatched,,false,[]
 TJU,applied_school,,,,unmatched,,false,[]
@@ -955,7 +955,7 @@ tutfs,applied_school,,,,unmatched,,false,[]
 UA,applied_school,,,,unmatched,,false,[]
 UAB,applied_school,,,,unmatched,,false,[]
  U Arizona,applied_school,,,,fuzzy,,true,"[{'score': 0.84, 'standard_name': 'Arizona State University'}, {'score': 0.84, 'standard_name': 'University of Arizona'}]"
-UB,applied_school,,,,unmatched,,false,[]
+UB,applied_school,University at Buffalo--SUNY,Top 51-100,,manual,1.000,false,[]
 ucb,applied_school,"University of California, Berkeley",Top 11-20,,alias,0.900,false,[]
 UCB,applied_school,"University of California, Berkeley",Top 11-20,,alias,0.900,false,[]
 UCB+20000刀奖学金,applied_school,,,,unmatched,,false,[]
@@ -1095,8 +1095,8 @@ unc chapel hill,applied_school,,,,unmatched,,false,[]
 UNC-Chapel Hill,applied_school,,,,unmatched,,false,[]
 UND,applied_school,,,,unmatched,,false,[]
 Uni of Washington,applied_school,,,,fuzzy,,true,"[{'score': 0.811, 'standard_name': 'University of Washington'}, {'score': 0.72, 'standard_name': 'Washington State University'}]"
-Univerisity of Chicago,applied_school,University of Chicago,Top 11-20,,fuzzy,0.974,false,[]
-Univerisity of Washington,applied_school,University of Washington,Top 31-50,,fuzzy,0.978,false,[]
+Univerisity of Chicago,applied_school,University of Chicago,Top 11-20,,manual,1.000,false,[]
+Univerisity of Washington,applied_school,University of Washington,Top 31-50,,manual,1.000,false,[]
 university at buffalo,applied_school,,,,fuzzy,,true,"[{'score': 0.905, 'standard_name': 'University at Buffalo--SUNY'}, {'score': 0.737, 'standard_name': 'University of Florida'}]"
 University at Buffalo,applied_school,,,,fuzzy,,true,"[{'score': 0.905, 'standard_name': 'University at Buffalo--SUNY'}, {'score': 0.737, 'standard_name': 'University of Florida'}]"
 University At Buffalo SUNY,applied_school,University at Buffalo--SUNY,Top 51-100,,normalized,0.950,false,[]
@@ -1134,21 +1134,21 @@ University of Maryland,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_
 University of Maryland，College Park,applied_school,"University of Maryland, College Park",Top 31-50,,normalized,0.950,false,[]
 "University of Massachusetts, Amherst",applied_school,University of Massachusetts--Amherst,Top 51-100,,normalized,0.950,false,[]
 University of Miami,applied_school,University of Miami,Top 51-100,,exact,1.000,false,[]
-University of Michigan,applied_school,,,,fuzzy,,true,"[{'score': 0.889, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.833, 'standard_name': 'University of Michigan--Ann Arbor'}]"
+University of Michigan,applied_school,University of Michigan--Ann Arbor,Top 21-30,,manual,1.000,false,"[{'score': 0.889, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.833, 'standard_name': 'University of Michigan--Ann Arbor'}]"
 University of Michigan ,applied_school,,,,fuzzy,,true,"[{'score': 0.889, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.833, 'standard_name': 'University of Michigan--Ann Arbor'}]"
 University Of Michigan,applied_school,,,,fuzzy,,true,"[{'score': 0.889, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.833, 'standard_name': 'University of Michigan--Ann Arbor'}]"
 University of Michigan Ann Arbor,applied_school,University of Michigan--Ann Arbor,Top 21-30,,normalized,0.950,false,[]
 University of Michigan--Ann Arbor,applied_school,University of Michigan--Ann Arbor,Top 21-30,,exact,1.000,false,[]
-University of Minnesota,applied_school,,,,fuzzy,,true,"[{'score': 0.842, 'standard_name': 'University of Maine'}, {'score': 0.811, 'standard_name': 'University of Iowa'}]"
+University of Minnesota,applied_school,University of Minnesota--Twin Cities,Top 51-100,,manual,1.000,false,"[{'score': 0.842, 'standard_name': 'University of Maine'}, {'score': 0.811, 'standard_name': 'University of Iowa'}]"
 "University of Minnesota, Twin cities",applied_school,University of Minnesota--Twin Cities,Top 51-100,,normalized,0.950,false,[]
 University of Minnesota Twin Cities,applied_school,University of Minnesota--Twin Cities,Top 51-100,,normalized,0.950,false,[]
 "University of Minnesota, Twin Cities",applied_school,University of Minnesota--Twin Cities,Top 51-100,,normalized,0.950,false,[]
-University of North Carolina at Chapel Hill,applied_school,University of North Carolina--Chapel Hill,Top 21-30,,fuzzy,0.972,false,[]
+University of North Carolina at Chapel Hill,applied_school,University of North Carolina--Chapel Hill,Top 21-30,,manual,1.000,false,[]
 university of north carolina chapel hill,applied_school,University of North Carolina--Chapel Hill,Top 21-30,,normalized,0.950,false,[]
 "University of North Carolina, Chapel Hill",applied_school,University of North Carolina--Chapel Hill,Top 21-30,,normalized,0.950,false,[]
 university of Pennsylvania ,applied_school,University of Pennsylvania,Top 10,,normalized,0.950,false,[]
 University of Pennsylvania,applied_school,University of Pennsylvania,Top 10,,exact,1.000,false,[]
-University of Pennsylvavia,applied_school,University of Pennsylvania,Top 10,,fuzzy,0.958,false,[]
+University of Pennsylvavia,applied_school,University of Pennsylvania,Top 10,,manual,1.000,false,[]
 university of Pittsburgh,applied_school,University of Pittsburgh,Top 51-100,,normalized,0.950,false,[]
 University of Pittsburgh,applied_school,University of Pittsburgh,Top 51-100,,exact,1.000,false,[]
 university of Rochester,applied_school,University of Rochester,Top 31-50,,normalized,0.950,false,[]
@@ -1291,7 +1291,7 @@ Wake Forest,applied_school,,,,fuzzy,,true,"[{'score': 0.9, 'standard_name': 'Wak
 Wake Forest University,applied_school,Wake Forest University,Top 31-50,,exact,1.000,false,[]
 W&amp;M,applied_school,,,,unmatched,,false,[]
 Washington uni in st.louis,applied_school,,,,fuzzy,,true,"[{'score': 0.863, 'standard_name': 'Washington University in St. Louis'}, {'score': 0.638, 'standard_name': 'Washington State University'}]"
-Washington Univeraity in st louis,applied_school,Washington University in St. Louis,Top 21-30,,fuzzy,0.966,false,[]
+Washington Univeraity in st louis,applied_school,Washington University in St. Louis,Top 21-30,,manual,1.000,false,[]
 Washington University in St. Louis,applied_school,Washington University in St. Louis,Top 21-30,,exact,1.000,false,[]
 Washinton,applied_school,,,,fuzzy,,true,"[{'score': 0.8, 'standard_name': 'George Washington University'}, {'score': 0.8, 'standard_name': 'University of Washington'}]"
 washu,applied_school,,,,fuzzy,,true,"[{'score': 0.8, 'standard_name': 'Washington State University'}, {'score': 0.8, 'standard_name': 'Washington University in St. Louis'}]"
@@ -1341,7 +1341,7 @@ Yale University,applied_school,Yale University,Top 10,,exact,1.000,false,[]
 华盛顿西雅图,applied_school,,,,unmatched,,false,[]
 南加大,applied_school,,,,unmatched,,false,[]
 南卫理公会smu,applied_school,,,,unmatched,,false,[]
-卡内基梅隆 CMU,applied_school,,,,unmatched,,false,[]
+卡内基梅隆 CMU,applied_school,Carnegie Mellon University,Top 21-30,,manual,1.000,false,[]
 卡内基梅隆 ECE 匹兹堡校区 春季入学,applied_school,,,,unmatched,,false,[]
 卡耐基梅隆,applied_school,,,,unmatched,,false,[]
 史蒂文斯理工,applied_school,,,,unmatched,,false,[]
@@ -1464,7 +1464,7 @@ DUFE,undergraduate_school,,,,unmatched,,false,[]
 DURHAM,undergraduate_school,,,,unmatched,,false,[]
 dut,undergraduate_school,,,,unmatched,,false,[]
 DUT,undergraduate_school,,,,unmatched,,false,[]
-ECNU,undergraduate_school,,,,unmatched,,false,[]
+ECNU,undergraduate_school,华东师范大学,双一流/985/211,29,manual,1.000,false,[]
 ECUST,undergraduate_school,,,,unmatched,,false,[]
 EDINBURGH,undergraduate_school,,,,unmatched,,false,[]
 EDUHK,undergraduate_school,,,,unmatched,,false,[]
@@ -1826,7 +1826,7 @@ ZUEL,undergraduate_school,,,,unmatched,,false,[]
 中央财经大学,undergraduate_school,中央财经大学,双一流/211,财2,exact,1.000,false,[]
 中山大学,undergraduate_school,中山大学,双一流/985/211,11,exact,1.000,false,[]
 中科大,undergraduate_school,中国科学技术大学,双一流/985/211,7,alias,0.900,false,[]
-中科大少年班学院,undergraduate_school,,,,unmatched,,false,[]
+中科大少年班学院,undergraduate_school,中国科学技术大学,双一流/985/211,7,manual,1.000,false,[]
 中财,undergraduate_school,,,,unmatched,,false,[]
 丹佛大学,undergraduate_school,,,,unmatched,,false,[]
 交大,undergraduate_school,,,,alias,,true,"[{'score': None, 'standard_name': '上海交通大学'}, {'score': None, 'standard_name': '北京交通大学'}, {'score': None, 'standard_name': '西安交通大学'}]"

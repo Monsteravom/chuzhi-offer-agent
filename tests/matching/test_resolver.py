@@ -146,3 +146,44 @@ def test_ambiguous_undergrad_abbreviation_jiaoda_goes_to_review(resolver):
         "西安交通大学",
         "北京交通大学",
     }
+
+
+def test_fuzzy_typo_with_clear_margin_auto_passes(resolver):
+    resolution = resolver.resolve("Univerisity of Washington", APPLIED)
+
+    assert resolution.standard_name == "University of Washington"
+    assert resolution.match_method == "fuzzy"
+    assert resolution.confidence is not None and resolution.confidence >= 0.95
+    assert resolution.needs_review is False
+
+
+def test_fuzzy_middling_score_goes_to_review_with_scored_candidates(resolver):
+    # Real trap: unqualified 'University of Michigan' fuzzy-matches the
+    # Flint campus first. It must go to review, never auto-pick a campus.
+    resolution = resolver.resolve("University of Michigan", APPLIED)
+
+    assert resolution.standard_name is None
+    assert resolution.match_method == "fuzzy"
+    assert resolution.needs_review is True
+    assert resolution.candidates
+    assert all(c.score is not None for c in resolution.candidates)
+    best = max(resolution.candidates, key=lambda c: c.score)
+    assert best.score >= 0.80
+
+
+def test_short_abbreviation_never_enters_fuzzy(resolver):
+    # MSU is a real-world abbreviation for an in-reference school, but
+    # 3-character inputs must not fuzzy-match: too much misfire risk.
+    resolution = resolver.resolve("MSU", APPLIED)
+
+    assert resolution.match_method == "unmatched"
+    assert resolution.needs_review is False
+    assert resolution.candidates == ()
+
+
+def test_fuzzy_low_score_stays_unmatched(resolver):
+    resolution = resolver.resolve("SOME RANDOM TEXT SCHOOL", APPLIED)
+
+    assert resolution.match_method == "unmatched"
+    assert resolution.standard_name is None
+    assert resolution.needs_review is False

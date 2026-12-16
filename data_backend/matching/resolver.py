@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 import psycopg
 from psycopg.rows import dict_row
+from rapidfuzz import process as fuzz_process
+from rapidfuzz import fuzz
 
 from data_backend.matching import policy
 from data_backend.matching.aliases import ALIAS_FILES, load_alias_table
@@ -39,6 +41,7 @@ ENTITY_TYPES = (APPLIED, UNDERGRAD)
 METHOD_EXACT = "exact"
 METHOD_NORMALIZED = "normalized"
 METHOD_ALIAS = "alias"
+METHOD_FUZZY = "fuzzy"
 METHOD_UNMATCHED = "unmatched"
 
 
@@ -157,6 +160,48 @@ class SchoolResolver:
             ),
         )
 
+    def _fuzzy(self, raw_name: str, entity_type: str, stripped: str) -> Resolution | None:
+        """L4 fuzzy match within this entity's reference set, or None to fall through."""
+        folded = normalize(stripped)
+        if len(folded) < policy.FUZZY_MIN_CHARS:
+            return None
+
+        # Fold every standard name, match against the folded list, and map
+        # hits back to standards by index (rapidfuzz returns values, not keys).
+        standards = [ref.standard_name for ref in self._refs[entity_type]]
+        folded_standards = [normalize(standard) for standard in standards]
+        hits = fuzz_process.extract(folded, folded_standards, scorer=fuzz.WRatio, limit=2)
+        best_index, best_raw = hits[0][2], hits[0][1]
+        best_score = round(best_raw / 100, 3)
+        runner_up = round(hits[1][1] / 100, 3) if len(hits) > 1 else 0.0
+        margin = best_score - runner_up
+
+        if best_score >= policy.FUZZY_AUTO_PASS and margin >= policy.FUZZY_MIN_MARGIN:
+            ref = self._by_standard(entity_type, standards[best_index])
+            if ref is not None:
+                return self._resolved(
+                    raw_name, entity_type, ref, METHOD_FUZZY, best_score
+                )
+
+        if best_score >= policy.FUZZY_REVIEW_FLOOR:
+            return Resolution(
+                raw_name=raw_name,
+                entity_type=entity_type,
+                standard_name=None,
+                rank_band=None,
+                rank_text=None,
+                match_method=METHOD_FUZZY,
+                confidence=None,
+                needs_review=True,
+                candidates=tuple(
+                    MatchCandidate(
+                        standard_name=standards[index], score=round(score / 100, 3)
+                    )
+                    for _, score, index in hits
+                ),
+            )
+        return None
+
     def resolve(self, raw_name: str, entity_type: str) -> Resolution:
         if entity_type not in ENTITY_TYPES:
             raise ValueError(f"unknown entity_type: {entity_type!r}")
@@ -190,6 +235,10 @@ class SchoolResolver:
             )
         if len(alias_hits) > 1:
             return self._ambiguous(raw_name, entity_type, alias_hits, METHOD_ALIAS)
+
+        fuzzy = self._fuzzy(raw_name, entity_type, stripped)
+        if fuzzy is not None:
+            return fuzzy
 
         return Resolution(
             raw_name=raw_name,

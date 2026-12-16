@@ -12,3 +12,4 @@ CONFIDENCE_ALIAS = 0.90
 FUZZY_AUTO_PASS = 0.95       # >= auto pass, provided the margin below holds
 FUZZY_REVIEW_FLOOR = 0.80    # below auto pass and above floor -> needs review
 FUZZY_MIN_MARGIN = 0.05      # best vs runner-up must differ by at least this
+FUZZY_MIN_CHARS = 5          # normalized raw shorter than this never fuzzy-matches

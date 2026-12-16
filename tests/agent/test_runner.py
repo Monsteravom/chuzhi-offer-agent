@@ -115,6 +115,25 @@ def test_stats_answer_reports_waiting_separately(db):
     assert "待定" in answer.text
 
 
+def test_planner_resolves_multiword_full_school_name(db):
+    answer = run_agent(db, "University of Wisconsin-Madison 是什么档位？")
+
+    assert [s["tool"] for s in answer.steps] == ["resolve_school_name"]
+    assert "University of Wisconsin--Madison" in answer.text
+    assert "Top 31-50" in answer.text
+    assert answer.uncertainty["level"] == "low"
+
+
+def test_planner_resolves_chinese_undergrad_university_tier(db):
+    answer = run_agent(db, "浙江大学是什么层次？")
+
+    assert [s["tool"] for s in answer.steps] == ["resolve_school_name"]
+    assert answer.steps[0]["args"]["entity_type"] == "undergraduate_school"
+    assert "浙江大学" in answer.text
+    assert "双一流/985/211" in answer.text
+    assert answer.uncertainty["level"] == "low"
+
+
 def test_empty_question_is_refused_without_tools(db):
     answer = run_agent(db, "   ")
 

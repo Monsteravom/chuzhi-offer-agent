@@ -22,12 +22,19 @@ YEAR_RE = re.compile(r"(19|20)\d{2}")
 SEMESTER_RE = re.compile(r"(秋季|春季|夏季|fall|spring|summer)", re.IGNORECASE)
 RESULT_RE = re.compile(r"(AD无奖|AD小奖|Offer|offer|拒绝|被拒|拒信|待定|Waiting|waiting)")
 DEGREE_RE = re.compile(r"\b(MS|MEng|Meng|PhD|MA|MPH)\b|硕士|博士")
-LATIN_RUN_RE = re.compile(r"[A-Za-z][A-Za-z.&#@]{1,30}")
-CJK_SCHOOL_RE = re.compile(r"[一-鿿]{2,8}(?=大学|学院)")
+LATIN_PHRASE_RE = re.compile(
+    r"[A-Za-z][A-Za-z.&#@'\-]*(?:\s+[A-Za-z][A-Za-z.&#@'\-]*)*"
+)
+CJK_SCHOOL_RE = re.compile(r"[一-鿿]{2,6}(?:大学|学院)")
 QUOTE_RE = re.compile(r"[「\"“]([^」\"”]+)[」\"”]")
+UNDERGRAD_CUES = ("本科", "软科", "陆本")
+CJK_SUFFIX_RE = re.compile(r"(大学|学院)$")
 
-# Latin runs that appear in questions but are not school names.
-LATIN_STOP = {"ms", "phd", "cs", "ee", "it", "ma", "the", "of", "at", "in", "a", "an", "ok", "w"}
+# Latin tokens that appear in questions but are not school names.
+LATIN_STOP = {
+    "ms", "phd", "cs", "ee", "it", "ma", "the", "of", "at", "in", "a", "an", "ok", "w",
+    "offer", "fall", "spring", "summer", "waiting",
+}
 
 
 @dataclass
@@ -76,11 +83,22 @@ def _school_token(question: str) -> str | None:
         return quoted.group(1).strip()
     for match in CJK_SCHOOL_RE.finditer(question):
         return match.group(0)
-    for match in LATIN_RUN_RE.finditer(question):
-        token = match.group(0).rstrip(".&#@")
-        if token.lower() not in LATIN_STOP and len(token) >= 2:
-            return token
+    for match in LATIN_PHRASE_RE.finditer(question):
+        # Keep multi-word names intact ("University of Wisconsin-Madison");
+        # digits and CJK characters naturally terminate the phrase.
+        phrase = match.group(0).strip().rstrip(".&#@'")
+        if len(phrase) >= 2 and phrase.lower() not in LATIN_STOP:
+            return phrase
     return None
+
+
+def _entity_type(question: str, token: str | None) -> str:
+    """Pick the reference set: undergraduate cues or a Chinese school suffix."""
+    if any(cue in question for cue in UNDERGRAD_CUES):
+        return "undergraduate_school"
+    if token and CJK_SUFFIX_RE.search(token):
+        return "undergraduate_school"
+    return "applied_school"
 
 
 SEMESTER_MAP = {"秋季": "Fall", "fall": "Fall", "春季": "Spring", "spring": "Spring", "夏季": "Summer", "summer": "Summer"}
@@ -155,7 +173,12 @@ class FallbackPlanner:
         standard_name: str | None = None
         resolution_note = ""
         if token:
-            result = self._call(conn, steps, "resolve_school_name", {"raw_name": token})
+            result = self._call(
+                conn,
+                steps,
+                "resolve_school_name",
+                {"raw_name": token, "entity_type": _entity_type(question, token)},
+            )
             if result["ok"]:
                 data = result["data"]
                 standard_name = data.get("standard_name")

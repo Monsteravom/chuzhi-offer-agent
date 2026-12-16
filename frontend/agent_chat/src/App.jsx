@@ -60,6 +60,19 @@ export default function App() {
     }
   }
 
+  const pollRunStatus = (id, runId, attempt = 0) => {
+    fetchRun(runId)
+      .then((run) => {
+        patch(id, (m) => ({ ...m, runStatus: run.run.status }))
+        // Cancellation is detected by the server on its next stream write
+        // (heartbeat), so keep polling until the status settles.
+        if (run.run.status === 'running' && attempt < 10) {
+          setTimeout(() => pollRunStatus(id, runId, attempt + 1), 1500)
+        }
+      })
+      .catch(() => {})
+  }
+
   const openRecord = async (id, recordId) => {
     patch(id, (m) => ({
       ...m,
@@ -89,6 +102,10 @@ export default function App() {
     setInput('')
     const id = nextId++
     let answer = ''
+    let runId = null
+    const slowTimer = setTimeout(() => {
+      patch(id, (m) => (m.status === 'streaming' ? { ...m, slow: true } : m))
+    }, 4000)
     setMessages((items) => [
       ...items,
       {
@@ -113,7 +130,10 @@ export default function App() {
       await streamChat(text, {
         signal: controller.signal,
         onEvent: (type, payload) => {
-          if (type === 'meta') patch(id, (m) => ({ ...m, runId: payload.run_id, mode: payload.mode }))
+          if (type === 'meta') {
+            runId = payload.run_id
+            patch(id, (m) => ({ ...m, runId, mode: payload.mode }))
+          }
           if (type === 'tool_start')
             patch(id, (m) => ({
               ...m,
@@ -147,10 +167,13 @@ export default function App() {
         },
       })
     } catch (error) {
-      if (error.name === 'AbortError')
+      if (error.name === 'AbortError') {
         patch(id, (m) => ({ ...m, status: 'aborted', answer: `${m.answer}\n[已中断]` }))
-      else patch(id, (m) => ({ ...m, status: 'error', error: error.message, retryable: true }))
+        // Show the server-side truth: aborted runs must read 'cancelled'.
+        if (runId) pollRunStatus(id, runId)
+      } else patch(id, (m) => ({ ...m, status: 'error', error: error.message, retryable: true }))
     } finally {
+      clearTimeout(slowTimer)
       controllerRef.current = null
       setBusy(false)
     }
@@ -182,8 +205,14 @@ export default function App() {
         {messages.map((m) => (
           <article key={m.id} className="turn">
             <div className="question">{m.question}</div>
-            <div className={`answer ${m.status}`}>
-              {m.answer ? m.answer : m.status === 'streaming' ? '正在查询…' : ''}
+            <div className={`answer ${m.status}${m.status === 'streaming' && m.slow ? ' slow' : ''}`}>
+              {m.answer
+                ? m.answer
+                : m.status === 'streaming'
+                  ? m.slow
+                    ? '仍在处理…（响应较慢，可继续等待或中断）'
+                    : '正在查询…'
+                  : ''}
               {m.error && (
                 <div className="error">
                   出错：{m.error}
@@ -276,6 +305,7 @@ export default function App() {
             <div className="meta">
               {m.mode && `模式：${m.mode}`}
               {m.runId && ` · run ${m.runId.slice(0, 8)}`}
+              {m.runStatus && ` · 运行状态：${m.runStatus}`}
             </div>
             {m.status === 'error' && (
               <button className="retry" onClick={() => ask(m.question)}>

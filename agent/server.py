@@ -9,8 +9,10 @@ GET /api/runs/{id} returns the trace even for cancelled runs.
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
+import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +26,9 @@ from common.config import AGENT_MODE, OPENAI_API_KEY
 from common.db import connect
 
 HEARTBEAT_SECONDS = 10.0
+# Demo/test only: stall the planner so the slow-response and cancel states can
+# be exercised deterministically. 0 in normal use.
+ARTIFICIAL_DELAY_SECONDS = float(os.getenv("AGENT_ARTIFICIAL_DELAY_MS", "0") or 0) / 1000.0
 
 
 def create_app() -> FastAPI:
@@ -128,8 +133,17 @@ def chat_events(question: str):
             run_id = create_run(conn, question)
             state["run_id"] = run_id
             events.put(("meta", {"run_id": run_id, "mode": _mode_label()}))
+            if ARTIFICIAL_DELAY_SECONDS:
+                time.sleep(ARTIFICIAL_DELAY_SECONDS)
             answer = execute_run(conn, run_id, question, on_event=on_event)
-            if not state["cancelled"]:
+            if state["cancelled"]:
+                # The client left during the run: cancellation wins over the
+                # status execute_run just wrote.
+                conn.execute(
+                    "UPDATE agent_run SET status = 'cancelled' WHERE run_id = %s",
+                    (run_id,),
+                )
+            else:
                 events.put(("answer", answer))
         except Exception as error:  # noqa: BLE001 - reported as an SSE error event
             if state["run_id"] is None:

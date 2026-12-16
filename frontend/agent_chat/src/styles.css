@@ -36,6 +36,8 @@ header p { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
   padding: 12px 14px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .answer.error { border-color: #e0b4ae; }
+.answer.aborted { color: var(--muted); font-style: italic; }
+.answer.slow { color: #8a6a12; }
 .answer.streaming::after { content: "▍"; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 

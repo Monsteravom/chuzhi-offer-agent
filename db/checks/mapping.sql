@@ -1,5 +1,5 @@
--- 可执行数据断言。每条返回 check_name / passed / detail。
--- 运行：python -m db.run_checks  （任一 passed=false 时退出码为 1）
+-- 映射层断言：依赖 school_mapping 已被构建。
+-- 运行：python -m db.run_checks mapping
 
 WITH missing AS (
     SELECT count(*) AS n
@@ -59,30 +59,7 @@ undergrad_coverage AS (
         count(*) AS total
     FROM school_mapping WHERE entity_type = 'undergraduate_school'
 )
-SELECT 'applications row count is 9191' AS check_name,
-       (SELECT count(*) = 9191 FROM applications) AS passed,
-       (SELECT count(*)::text || ' rows' FROM applications) AS detail
-UNION ALL
-SELECT 'application_result only uses the five canonical values',
-       (SELECT count(*) = 0 FROM applications
-         WHERE application_result NOT IN ('AD无奖', 'AD小奖', 'Offer', 'Reject', 'Waiting')),
-       (SELECT count(DISTINCT application_result)::text || ' distinct values' FROM applications)
-UNION ALL
-SELECT 'result_school_country is a constant field',
-       (SELECT count(DISTINCT coalesce(result_school_country, '<null>')) = 1 FROM applications),
-       (SELECT string_agg(DISTINCT coalesce(result_school_country, '<null>'), ', ') FROM applications)
-UNION ALL
-SELECT 'applications.id is unique and positive',
-       (SELECT count(*) = count(DISTINCT id) AND min(id) > 0 FROM applications),
-       (SELECT count(*)::text || ' ids' FROM applications)
-UNION ALL
-SELECT 'reference tables have the expected row counts',
-       (SELECT (SELECT count(*) FROM school_rank) = 382
-           AND (SELECT count(*) FROM soft_rank) = 839),
-       (SELECT (SELECT count(*) FROM school_rank)::text || ' schools, '
-            || (SELECT count(*) FROM soft_rank)::text || ' soft-rank rows')
-UNION ALL
-SELECT 'every distinct raw school name has a mapping row',
+SELECT 'every distinct raw school name has a mapping row' AS check_name,
        ((SELECT n FROM missing) = 0 AND (SELECT n FROM missing_undergrad) = 0),
        (SELECT 'missing applied=' || (SELECT n FROM missing)::text
             || ', missing undergrad=' || (SELECT n FROM missing_undergrad)::text)

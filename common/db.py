@@ -30,4 +30,8 @@ def apply_schema(conn: psycopg.Connection) -> None:
 
     sql = (DB_DIR / "schema.sql").read_text(encoding="utf-8")
     with conn.cursor() as cur:
-        cur.execute(sql)
+        # psycopg speaks the extended protocol: send one statement at a time.
+        for statement in sql.split(";"):
+            statement = statement.strip()
+            if statement:
+                cur.execute(statement)

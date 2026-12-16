@@ -1,0 +1,31 @@
+﻿sample_no,layer,entity_type,raw_name,current_standard_name,candidates,suggestion,reviewer_decision,final_standard_name,reason,reviewed_at
+1,fuzzy_auto,applied_school,Washington Univeraity in st louis,Washington University in St. Louis,[],Washington University in St. Louis,confirm_match,Washington University in St. Louis,拼写变体 Univeraity→University，唯一合理目标,2026-12-16
+2,fuzzy_auto,applied_school,cs@oregon state university,Oregon State University,[],Oregon State University,confirm_match,Oregon State University,cs@ 是专业前缀，校名清晰,2026-12-16
+3,fuzzy_auto,applied_school,Clumbia University,Columbia University,[],Columbia University,confirm_match,Columbia University,Clumbia 为 Columbia 错拼,2026-12-16
+4,fuzzy_auto,applied_school,The University of Texas at Dallas,The University of Texas--Dallas,[],The University of Texas--Dallas,confirm_match,The University of Texas--Dallas,at Dallas 与参考键 --Dallas 同义,2026-12-16
+5,fuzzy_auto,applied_school,University of Pennsylvavia,University of Pennsylvania,[],University of Pennsylvania,confirm_match,University of Pennsylvania,Pennsylvavia 为 Pennsylvania 错拼,2026-12-16
+6,fuzzy_auto,applied_school,Univerisity of Washington,University of Washington,[],University of Washington,confirm_match,University of Washington,Univerisity 错拼，唯一合理目标,2026-12-16
+7,fuzzy_auto,applied_school,Univerisity of Chicago,University of Chicago,[],University of Chicago,confirm_match,University of Chicago,Univerisity 错拼,2026-12-16
+8,fuzzy_auto,applied_school,University of North Carolina at Chapel Hill,University of North Carolina--Chapel Hill,[],University of North Carolina--Chapel Hill,confirm_match,University of North Carolina--Chapel Hill,at Chapel Hill 与参考键 --Chapel Hill 同义,2026-12-16
+9,fuzzy_auto,applied_school,Rensselaer Polytechnic Institute (RPI),Rensselaer Polytechnic Institute,[],Rensselaer Polytechnic Institute,confirm_match,Rensselaer Polytechnic Institute,括号缩写 RPI，去掉后精确,2026-12-16
+10,fuzzy_auto,applied_school,The University of Texas at Austin,The University of Texas--Austin,[],The University of Texas--Austin,confirm_match,The University of Texas--Austin,at Austin 与参考键 --Austin 同义,2026-12-16
+11,review_queue,applied_school,University of Michigan,,"[{'score': 0.889, 'standard_name': 'University of Michigan--Flint'}, {'score': 0.833, 'standard_name': 'University of Michigan--Ann Arbor'}]",University of Michigan--Flint,change,University of Michigan--Ann Arbor,系统建议 Flint(0.889) 是陷阱；未限定校区惯例指 Ann Arbor 主校区,2026-12-16
+12,review_queue,applied_school,Purdue University,,"[{'score': 0.9, 'standard_name': 'Purdue University--Main Campus'}, {'score': 0.867, 'standard_name': 'Duke University'}]",Purdue University--Main Campus,confirm_match,Purdue University--Main Campus,Purdue University 即主校区,2026-12-16
+13,review_queue,applied_school,Binghamton，SUNY,,"[{'score': 0.831, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.648, 'standard_name': 'Brigham Young University'}]",Binghamton University--SUNY,confirm_match,Binghamton University--SUNY,全角逗号+SUNY，即 Binghamton,2026-12-16
+14,review_queue,applied_school,BINGHAMTON,,"[{'score': 0.9, 'standard_name': 'Binghamton University--SUNY'}, {'score': 0.675, 'standard_name': 'Indiana University--Bloomington'}]",Binghamton University--SUNY,confirm_match,Binghamton University--SUNY,裸缩写 BINGHAMTON 唯一指向,2026-12-16
+15,review_queue,applied_school,Chicago,,"[{'score': 0.9, 'standard_name': 'Loyola University Chicago'}, {'score': 0.9, 'standard_name': 'University of Chicago'}]",Loyola University Chicago,change,University of Chicago,系统建议 Loyola 是误配；裸城市名 Chicago 在本数据语境指 UChicago,2026-12-16
+16,review_queue,applied_school,EE@Northwestern,,"[{'score': 0.831, 'standard_name': 'Northwestern University'}, {'score': 0.762, 'standard_name': 'Northeastern University'}]",Northwestern University,confirm_match,Northwestern University,EE@ 为专业前缀,2026-12-16
+17,review_queue,applied_school,fordham,,"[{'score': 0.9, 'standard_name': 'Fordham University'}, {'score': 0.655, 'standard_name': 'Miami University--Oxford'}]",Fordham University,confirm_match,Fordham University,fordham 小写，唯一指向,2026-12-16
+18,review_queue,applied_school,the University of Illinois at Urbana-Champaign,,"[{'score': 0.933, 'standard_name': 'University of Illinois Urbana-Champaign'}, {'score': 0.771, 'standard_name': 'The University of Akron'}]",University of Illinois Urbana-Champaign,confirm_match,University of Illinois Urbana-Champaign,带 the/at 的完整名，分数 0.933 分差充足,2026-12-16
+19,review_queue,applied_school,University of Minnesota,,"[{'score': 0.842, 'standard_name': 'University of Maine'}, {'score': 0.811, 'standard_name': 'University of Iowa'}]",University of Maine,change,University of Minnesota--Twin Cities,系统建议 Maine 是误配；未限定 campus 惯例指 Twin Cities,2026-12-16
+20,review_queue,applied_school,Bentley University,,"[{'score': 0.824, 'standard_name': 'Belmont University'}, {'score': 0.824, 'standard_name': 'Bradley University'}]",Belmont University,keep_unmatched,,系统建议 Belmont/Bradley 均为误配；Bentley University 不在参考集，不能硬配,2026-12-16
+21,unmatched,applied_school,卡内基梅隆 CMU,,[],,change,Carnegie Mellon University,卡内基梅隆=CMU 中文名；词典可补这条别名,2026-12-16
+22,unmatched,undergraduate_school,[hide=105]BU[/hide],,[],,keep_unmatched,,BBCode 包裹的 BU 为海外本科，软科大陆榜无此校,2026-12-16
+23,unmatched,undergraduate_school,中科大少年班学院,,[],,change,中国科学技术大学,中科大少年班学院是 USTC 的学院,2026-12-16
+24,unmatched,applied_school,UB,,[],,change,University at Buffalo--SUNY,美国申请语境 UB 惯例指 Buffalo(SUNY),2026-12-16
+25,unmatched,applied_school,ITP@NYU,,[],,change,New York University,ITP@NYU 是 NYU 的 ITP 项目,2026-12-16
+26,unmatched,undergraduate_school,UFL,,[],,keep_unmatched,,UFL 为佛罗里达大学，本科在美，软科无,2026-12-16
+27,unmatched,undergraduate_school,某中外合办,,[],,keep_unmatched,,非校名输入,2026-12-16
+28,unmatched,applied_school,"MSCS@UCSD, MSCS@GaTech",,[],,keep_unmatched,,一行混填两个申请，非单一校名,2026-12-16
+29,unmatched,undergraduate_school,985,,[],,keep_unmatched,,层次标签非校名,2026-12-16
+30,unmatched,undergraduate_school,ECNU,,[],,change,华东师范大学,ECNU=East China Normal University，在软科榜,2026-12-16

@@ -84,12 +84,61 @@ def mapping_rows(conn: psycopg.Connection, resolver: SchoolResolver) -> list[tup
     return rows
 
 
-def build_all(conn: psycopg.Connection, resolver: SchoolResolver) -> None:
+PRESERVED_COLUMNS = (
+    "raw_name",
+    "entity_type",
+    "standard_name",
+    "rank_band",
+    "rank_text",
+    "match_method",
+    "confidence",
+    "needs_review",
+    "reviewed",
+    "candidates",
+)
+
+PRESERVED_UPSERT = (
+    "INSERT INTO school_mapping "
+    "(" + ", ".join(PRESERVED_COLUMNS) + ") "
+    "VALUES (" + ", ".join(["%s"] * len(PRESERVED_COLUMNS)) + ") "
+    "ON CONFLICT (raw_name, entity_type) DO UPDATE SET "
+    "match_method = EXCLUDED.match_method, "
+    "standard_name = EXCLUDED.standard_name, "
+    "rank_band = EXCLUDED.rank_band, "
+    "rank_text = EXCLUDED.rank_text, "
+    "confidence = EXCLUDED.confidence, "
+    "needs_review = EXCLUDED.needs_review, "
+    "reviewed = EXCLUDED.reviewed, "
+    "candidates = EXCLUDED.candidates, "
+    "updated_at = now()"
+)
+
+
+def build_all(
+    conn: psycopg.Connection, resolver: SchoolResolver,
+    preserve_reviewed: bool = True,
+) -> None:
     rows = mapping_rows(conn, resolver)
+    # Human verdicts (reviewed rows) survive rebuilds: capture, rebuild, restore.
+    # Tests pass preserve_reviewed=False for a pristine pipeline state.
+    preserved: list[dict] = []
+    if preserve_reviewed:
+        preserved = conn.execute(
+            "SELECT " + ", ".join(PRESERVED_COLUMNS)
+            + " FROM school_mapping WHERE reviewed = TRUE"
+        ).fetchall()
+    preserved_tuples = []
+    for row in preserved:
+        values = [row[col] for col in PRESERVED_COLUMNS]
+        # psycopg hands JSONB back as a list/dict; re-serialize for insert.
+        values = [json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v for v in values]
+        preserved_tuples.append(tuple(values))
+
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("DELETE FROM school_mapping")
             cur.executemany(INSERT, rows)
+            cur.executemany(PRESERVED_UPSERT, preserved_tuples)
 
 
 def coverage_stats(conn: psycopg.Connection) -> dict[str, dict]:

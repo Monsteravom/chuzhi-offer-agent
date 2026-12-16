@@ -14,6 +14,10 @@ from agent.tools import call_tool
 
 RESOLVE_CUES = ("档位", "档次", "什么档", "层次", "对应哪所", "全称", "是哪所学校", "什么学校")
 SEARCH_CUES = ("哪些", "列出", "查", "结果", "申请", "offer", "Offer", "录取", "拒")
+STAT_CUES = ("录取率", "比例", "统计", "分布", "多少条", "有多少", "成功率")
+STAT_DIM_CUES = (("按专业", "major"), ("历年", "admission_year"), ("按年", "admission_year"),
+                 ("每年", "admission_year"), ("按学位", "degree"), ("按学期", "admission_semester"))
+DETAIL_RE = re.compile(r"#\s*(\d{1,9})")
 YEAR_RE = re.compile(r"(19|20)\d{2}")
 SEMESTER_RE = re.compile(r"(秋季|春季|夏季|fall|spring|summer)", re.IGNORECASE)
 RESULT_RE = re.compile(r"(AD无奖|AD小奖|Offer|offer|拒绝|被拒|拒信|待定|Waiting|waiting)")
@@ -112,11 +116,13 @@ class FallbackPlanner:
         token = _school_token(question)
         wants_resolve = any(cue in question for cue in RESOLVE_CUES)
         wants_search = any(cue in question for cue in SEARCH_CUES)
+        wants_stats = any(cue in question for cue in STAT_CUES)
+        detail_match = DETAIL_RE.search(question)
 
         steps: list[dict] = []
         uncertainty = {"level": "low", "reason": ""}
 
-        if not wants_resolve and not wants_search and not token:
+        if not any((wants_resolve, wants_search, wants_stats, detail_match, token)):
             return AgentAnswer(
                 question=question,
                 mode="fallback",
@@ -128,6 +134,9 @@ class FallbackPlanner:
                 uncertainty={"level": "high", "reason": "问题不在数据问答范围内，未调用任何工具"},
                 steps=[],
             )
+
+        if detail_match:
+            return self._answer_detail(conn, question, int(detail_match.group(1)), steps)
 
         standard_name: str | None = None
         resolution_note = ""
@@ -152,6 +161,11 @@ class FallbackPlanner:
                         + (f"（{band}）" if band else "")
                         + f"，匹配方法 {data['match_method']}，置信度 {data['confidence']}。"
                     )
+
+        if wants_stats:
+            return self._answer_stats(
+                conn, question, token, standard_name, resolution_note, uncertainty, steps
+            )
 
         if wants_resolve and not wants_search:
             text = resolution_note or f"未能识别「{token}」对应的学校。" if token else "请告诉我你想查询哪所学校。"
@@ -200,6 +214,104 @@ class FallbackPlanner:
         return AgentAnswer(
             question=question, mode="fallback", text=text,
             sources=[row["id"] for row in rows], uncertainty=uncertainty, steps=steps,
+        )
+
+    def _answer_stats(self, conn, question, token, standard_name, resolution_note, uncertainty, steps):
+        # An explicit dimension cue wins; school grouping is the default when
+        # the question names a school but no dimension.
+        group_by = None
+        for cue, dimension in STAT_DIM_CUES:
+            if cue in question:
+                group_by = dimension
+                break
+        if group_by is None and token:
+            group_by = "school"
+        if group_by is None:
+            group_by = "admission_year"
+
+        filters = _extract_filters(question)
+        school_filter = standard_name or (token or "")
+        if school_filter:
+            filters.setdefault("school", school_filter)
+
+        started = _now()
+        stats = call_tool(conn, "offer_stats", {"group_by": group_by, "filters": filters})
+        steps.append(_step("offer_stats", {"group_by": group_by, "filters": filters}, stats, _since(started)))
+
+        if not stats["ok"]:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=f"统计工具出错：{stats['message']}",
+                uncertainty={"level": "high", "reason": f"工具失败 {stats['error_code']}"},
+                steps=steps,
+            )
+
+        groups = stats["data"]["groups"]
+        if not groups:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=(resolution_note or "") + "没有找到符合条件的记录，无法统计。",
+                uncertainty={"level": "medium", "reason": "统计无结果：可能是该写法未出现或筛选过窄"},
+                steps=steps,
+            )
+
+        lines = []
+        for row in groups:
+            rate = f"{row['admit_rate']:.1%}" if row["admit_rate"] is not None else "不适用"
+            lines.append(
+                f"- {row['group']}: 申请 {row['applications']} | Offer {row['offers']} | "
+                f"AD {row['admissions']} | Reject {row['rejects']} | 待定(Waiting) {row['waiting']} | "
+                f"录取率 {rate}"
+            )
+        text = (
+            (resolution_note or "")
+            + "统计口径：录取率 = (Offer + AD无奖 + AD小奖) /（申请数 - 待定），待定(Waiting) 单列不计入分母。\n"
+            + "\n".join(lines)
+        )
+        if len(groups) >= 50:
+            uncertainty = {"level": "medium", "reason": "分组数达到上限，仅显示前 50 组"}
+        return AgentAnswer(
+            question=question, mode="fallback", text=text,
+            uncertainty=uncertainty, steps=steps,
+        )
+
+    def _answer_detail(self, conn, question, app_id, steps):
+        started = _now()
+        detail = call_tool(conn, "get_application_detail", {"id": app_id})
+        steps.append(_step("get_application_detail", {"id": app_id}, detail, _since(started)))
+
+        if not detail["ok"]:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=f"详情工具出错：{detail['message']}",
+                uncertainty={"level": "high", "reason": f"工具失败 {detail['error_code']}"},
+                steps=steps,
+            )
+        data = detail["data"]
+        if not data["found"]:
+            return AgentAnswer(
+                question=question, mode="fallback",
+                text=f"没有找到编号为 {app_id} 的申请记录。",
+                uncertainty={"level": "medium", "reason": "记录编号不存在"},
+                steps=steps,
+            )
+
+        record = data["record"]
+        school = data["school_match"]
+        undergrad = data["undergrad_match"]
+        lines = [
+            f"- 申请学校：{record.get('school_name')} → {school['standard_name'] or '（未解析）'}"
+            + (f"（{school['rank_band']}）" if school["rank_band"] else ""),
+            f"- 结果：{record.get('application_result')} | 年份 {record.get('admission_year')} {record.get('admission_semester') or ''}",
+            f"- 学位/专业：{record.get('degree')} / {record.get('major')}",
+            f"- 项目：{record.get('specific_program_name') or '未填'}",
+            f"- 本科院校：{record.get('undergraduate_school_name') or '未填'} → {undergrad['standard_name'] or '（未解析或未填）'}",
+            f"- 语言/标化：T {record.get('t_individual_total') or '未填'} | G {record.get('g_individual_total') or '未填'}",
+        ]
+        text = f"申请记录 #{app_id}：\n" + "\n".join(lines)
+        return AgentAnswer(
+            question=question, mode="fallback", text=text,
+            sources=[app_id], uncertainty={"level": "low", "reason": ""}, steps=steps,
         )
 
 

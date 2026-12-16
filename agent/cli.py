@@ -10,6 +10,11 @@ from __future__ import annotations
 import argparse
 import sys
 
+# Windows consoles may default to GBK; the agent speaks Chinese + symbols.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 from common.db import connect
 from agent.runner import run_agent
 

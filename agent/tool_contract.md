@@ -27,10 +27,13 @@ Agent 只读工具的统一契约（ADR-0002：只读、固定 schema、无任�
 
 申请记录检索，只读视图 `v_applications_enriched`。过滤字段白名单：`school`（原文或标准校名精确匹配）、`major`、`degree`、`admission_year`、`admission_semester`（Fall/Spring/Summer）、`application_result`（五值枚举）。返回 `rows`（13 个投影列）、`total`、`limit`、`offset`、`truncated`。
 
-### 规划中的工具（#9）
+### `offer_stats(group_by, filters, limit=20)`
 
-- `offer_stats(group_by, filters)`：维度聚合，`Waiting` 单列且不计入录取率分母
-- `get_application_detail(id)`：单条完整记录
+维度聚合：`group_by ∈ {school, major, degree, admission_year, admission_semester}`（白名单外返回 `INVALID_PARAM`）。每组返回 `applications / offers / admissions(Offer+AD) / rejects / waiting / admit_rate`。**`admit_rate = (Offer + AD) /（applications - Waiting）`——待定单列且不计入分母**；分母为 0 时 `admit_rate=null`。分组上限 50。
+
+### `get_application_detail(id)`
+
+单条申请记录（全部 20 个原始字段）+ 双侧校名匹配结果（标准名/档位/方法/置信度/需复核）。记录不存在返回 `found=false`（成功，非错误）；学校未解析时如实返回 `needs_review=true, standard_name=null`，绝不静默挑选。
 
 ## 调用方式
 

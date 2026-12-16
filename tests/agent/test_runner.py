@@ -80,3 +80,36 @@ def test_cli_prints_answer_trace_and_run_id(db, capsys):
     assert "Northeastern University" in out
     assert "resolve_school_name" in out
     assert "run_id" in out
+
+
+def test_planner_routes_stats_question(db):
+    answer = run_agent(db, "CMU 的录取率是多少？")
+
+    tools = [s["tool"] for s in answer.steps]
+    assert "offer_stats" in tools
+    stats_step = next(s for s in answer.steps if s["tool"] == "offer_stats")
+    assert stats_step["args"]["group_by"] == "school"
+    assert stats_step["args"]["filters"]["school"] == "CMU"
+    assert "录取率" in answer.text
+    assert "Waiting" in answer.text     # waiting must be reported separately
+
+
+def test_planner_routes_detail_question(db):
+    row = db.execute(
+        "SELECT id, specific_program_name FROM applications WHERE specific_program_name IS NOT NULL LIMIT 1"
+    ).fetchone()
+
+    answer = run_agent(db, f"查看 #{row['id']} 的申请详情")
+
+    tools = [s["tool"] for s in answer.steps]
+    assert tools == ["get_application_detail"]
+    assert str(row["specific_program_name"]) in answer.text or row["specific_program_name"] is None
+    assert answer.sources == [row["id"]]
+
+
+def test_stats_answer_reports_waiting_separately(db):
+    answer = run_agent(db, "NEU 历年申请结果分布")
+
+    stats_step = next(s for s in answer.steps if s["tool"] == "offer_stats")
+    assert stats_step["args"]["group_by"] == "admission_year"
+    assert "待定" in answer.text

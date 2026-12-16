@@ -16,6 +16,16 @@ from agent.planner import AgentAnswer, FallbackPlanner
 from agent.tools import call_tool
 
 
+def pick_mode(explicit: str | None = None) -> str:
+    """Resolve AGENT_MODE: auto = LLM when a key exists, else the fallback."""
+    from common.config import AGENT_MODE, OPENAI_API_KEY
+
+    mode = (explicit or AGENT_MODE or "auto").strip().lower()
+    if mode == "auto":
+        return "llm" if OPENAI_API_KEY else "fallback"
+    return mode
+
+
 def create_run(conn: psycopg.Connection, question: str, mode: str = "fallback") -> str:
     run_id = str(uuid.uuid4())
     conn.execute(
@@ -52,17 +62,38 @@ def execute_run(
     mode: str = "fallback",
     on_event=None,
 ) -> AgentAnswer:
-    """Run the planner, persisting steps as they complete."""
+    """Run the planner, persisting steps as they complete.
+
+    Step numbers are assigned by completion order in this closure (not by the
+    payload), so a degraded llm->fallback run appends steps without colliding
+    with the unique (run_id, step_no) constraint.
+    """
     started = time.monotonic()
+    step_counter = 0
 
     def tracked_event(event_type: str, payload: dict) -> None:
+        nonlocal step_counter
         if event_type == "tool_end":
-            _persist_step(conn, run_id, payload["step_no"], payload["step"])
+            step_counter += 1
+            _persist_step(conn, run_id, step_counter, payload["step"])
         if on_event is not None:
             on_event(event_type, payload)
 
     try:
-        answer = FallbackPlanner().answer(conn, question, on_event=tracked_event)
+        if mode == "llm":
+            from agent.llm_planner import LLMPlanner, LLMPlannerError
+
+            try:
+                answer = LLMPlanner().answer(conn, question, on_event=tracked_event)
+            except LLMPlannerError:
+                # Model/API failure: degrade, and relabel the run honestly.
+                conn.execute(
+                    "UPDATE agent_run SET mode = 'fallback' WHERE run_id = %s",
+                    (run_id,),
+                )
+                answer = FallbackPlanner().answer(conn, question, on_event=tracked_event)
+        else:
+            answer = FallbackPlanner().answer(conn, question, on_event=tracked_event)
         duration_ms = int((time.monotonic() - started) * 1000)
         conn.execute(
             "UPDATE agent_run SET status = 'ok', answer = %s, duration_ms = %s "
@@ -86,16 +117,16 @@ def run_agent(
     conn: psycopg.Connection,
     question: str,
     *,
-    mode: str = "fallback",
+    mode: str | None = None,
     on_event=None,
 ) -> AgentAnswer:
     """Execute one question through the planner and persist the trace.
 
-    The LLM path lands in ticket #12; until then `mode` is always 'fallback'
-    (AGENT_MODE=auto with no key selects the deterministic planner).
+    `mode=None` resolves via AGENT_MODE (auto = LLM when a key exists).
     """
-    run_id = create_run(conn, question, mode)
-    return execute_run(conn, run_id, question, mode, on_event)
+    resolved = pick_mode(mode)
+    run_id = create_run(conn, question, resolved)
+    return execute_run(conn, run_id, question, resolved, on_event)
 
 
 def rerun_tool(conn: psycopg.Connection, run_id: str, step_no: int) -> dict:

@@ -140,7 +140,9 @@ def chat_events(question: str):
                 # Always emitted (possibly empty) so clients can rely on the order.
                 yield _sse("sources", {"ids": answer.sources})
                 yield _sse("uncertainty", answer.uncertainty)
-                yield _sse("done", {"run_id": answer.run_id})
+                # mode is the *actual* planner that produced the answer: an
+                # llm run that degraded reports 'fallback' here.
+                yield _sse("done", {"run_id": answer.run_id, "mode": answer.mode})
                 state["finished"] = True
                 break
             else:  # failure

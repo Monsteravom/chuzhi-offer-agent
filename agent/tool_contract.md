@@ -41,3 +41,10 @@ Agent 只读工具的统一契约（ADR-0002：只读、固定 schema、无任�
 from agent.tools import call_tool
 result = call_tool(conn, "resolve_school_name", {"raw_name": "NEU"})
 ```
+
+## 两种规划器（同一契约）
+
+- **fallback**（确定性规则路由）与 **llm**（OpenAI 兼容接口，temperature=0，最多 6 轮工具调用）产出**结构完全相同**的事件与轨迹。
+- 模型只接收：系统提示（数据口径 + 行为规则）、工具 schema、**已封顶的工具返回信封**——绝不发送原始表数据。
+- 模型或 API 失败 → 运行降级到 fallback，且 `agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`（如实标注谁产出了答案）。
+- 无密钥时 `AGENT_MODE=auto` 自动选 fallback。

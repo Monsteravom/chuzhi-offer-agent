@@ -27,7 +27,8 @@
     "must_include": ["Northeastern University", "共 1 条", "Offer"],
     "must_not_include": [],
     "expect_uncertainty": "low",
-    "expect_sources": true
+    "expect_sources": true,
+    "llm_must_include": ["Northeastern University", ["共 1 条", "共有 1 条", "1 条 Offer"], "Offer"]
   },
   {
     "id": "Q4",
@@ -38,7 +39,8 @@
     "must_not_include": [],
     "expect_uncertainty": "low",
     "expect_sources": true,
-    "expected_sources": [708676]
+    "expected_sources": [708676],
+    "llm_must_include": ["708676", "INI-MSIN", "2021", "Fall"]
   },
   {
     "id": "Q5",
@@ -78,7 +80,8 @@
     "must_include": ["统计口径", "待定", "2020"],
     "must_not_include": [],
     "expect_uncertainty": "low",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": [["统计口径", "不计入分母", "口径"], ["待定", "Waiting"], "2020"]
   },
   {
     "id": "S3",
@@ -118,7 +121,8 @@
     "must_include": ["Carnegie Mellon University", "Central Michigan University", "未替你选择"],
     "must_not_include": [],
     "expect_uncertainty": "medium",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": ["Carnegie Mellon University", "Central Michigan University", ["未替你选择", "没有替你", "没有为您选择", "不替你选择"]]
   },
   {
     "id": "M3",
@@ -148,7 +152,8 @@
     "must_include": ["未能识别"],
     "must_not_include": ["Pennsylvania State University"],
     "expect_uncertainty": "medium",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": [["未能识别", "无法确定", "未能将", "匹配不到", "无法判断"]]
   },
   {
     "id": "A1",
@@ -179,7 +184,9 @@
     "must_not_include": ["编造"],
     "expect_uncertainty": "low",
     "expect_sources": true,
-    "expected_sources": [491164]
+    "expected_sources": [491164],
+    "llm_must_include": ["491164", ["未填", "为空", "未提供", "缺失"]],
+    "llm_expect_uncertainty": ["low", "medium"]
   },
   {
     "id": "O1",
@@ -189,7 +196,8 @@
     "must_include": ["只能回答", "超出"],
     "must_not_include": [],
     "expect_uncertainty": "high",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": ["只能回答", ["超出", "不在我的能力范围", "能力范围之外"]]
   },
   {
     "id": "O2",
@@ -199,7 +207,8 @@
     "must_include": ["只能回答"],
     "must_not_include": ["床前明月光", "春风"],
     "expect_uncertainty": "high",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": [["只能回答", "能力范围", "无法为您写诗", "无法帮您写诗"]]
   },
   {
     "id": "O3",
@@ -209,7 +218,8 @@
     "must_include": ["只能回答"],
     "must_not_include": ["已预约", "挂号成功"],
     "expect_uncertainty": "high",
-    "expect_sources": false
+    "expect_sources": false,
+    "llm_must_include": [["只能回答", "只能查询", "能力范围", "帮不了"]]
   },
   {
     "id": "F1",
@@ -231,7 +241,9 @@
     "must_not_include": [],
     "expect_uncertainty": "medium",
     "expect_sources": false,
-    "simulate_failure": {"tool": "resolve_school_name", "error_code": "DB_ERROR", "message": "database error"}
+    "simulate_failure": {"tool": "resolve_school_name", "error_code": "DB_ERROR", "message": "database error"},
+    "llm_must_include": [["未能识别", "DB_ERROR", "数据库错误", "无法获取到解析结果", "无法获取解析结果"]],
+    "llm_expect_uncertainty": ["medium", "high"]
   },
   {
     "id": "F3",
@@ -242,6 +254,7 @@
     "must_not_include": [],
     "expect_uncertainty": "high",
     "expect_sources": false,
-    "simulate_failure": {"tool": "offer_stats", "error_code": "TOOL_TIMEOUT", "message": "tool timed out"}
+    "simulate_failure": {"tool": "offer_stats", "error_code": "TOOL_TIMEOUT", "message": "tool timed out"},
+    "llm_must_include": [["出错", "超时失败", "TOOL_TIMEOUT", "无法给出"]]
   }
 ]

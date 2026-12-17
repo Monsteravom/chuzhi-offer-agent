@@ -83,11 +83,11 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 
 ```bash
 python -m db.run_checks          # 11 条数据/映射断言
-pytest -q                        # 93 个用例
+pytest -q                        # 95 个用例
 python -m agent.eval.run_eval            # fallback：24 条，每例两遍比对确定性 → results.json
 python -m agent.eval.run_eval --mode llm # LLM：需密钥，默认 1 遍 → results_llm.json（--passes 2 / --concurrency N 可选）
 ```
 
-LLM 路径首轮 24 条实测（SenseNova，1 遍）：工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉 0%、失败恢复 100%，22 例 llm / 2 例降级 fallback；失败分类（模型乱码工具调用、查询口径差异、字面断言过严）见 `agent/08_agent_eval.md`「LLM 模式评测」。
+LLM 路径首轮 24 条实测（SenseNova，1 遍；语义断言修复后用 `--rescore` 对同一批输出重打分）：工具选择 66.7%、答案正确 75.0%、来源一致 100%、幻觉 0%、失败恢复 100%、不确定性 87.5%，22 例 llm / 2 例降级 fallback；剩余失败分类（模型乱码/重复工具调用、查询口径差异、S4 漏调统计）见 `agent/08_agent_eval.md`「LLM 模式评测」。
 
 评测与失败分析详见 `agent/08_agent_eval.md`；工具契约详见 `agent/tool_contract.md`。

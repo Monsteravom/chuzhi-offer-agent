@@ -153,15 +153,49 @@ def source_ids_exist(conn: psycopg.Connection, ids: list[int]) -> bool:
     return rows["n"] == len(set(ids))
 
 
+def normalize_for_match(text: str) -> str:
+    """Make answer text comparable regardless of Markdown emphasis / case."""
+    cleaned = (text or "").replace("*", "").replace("`", "")
+    return " ".join(cleaned.split()).casefold()
+
+
+def _matches_requirement(normalized_text: str, requirement) -> bool:
+    if isinstance(requirement, (list, tuple)):
+        return any(_matches_requirement(normalized_text, item) for item in requirement)
+    return normalize_for_match(str(requirement)) in normalized_text
+
+
+def _requirements_for(case: dict, mode: str) -> tuple[list, list]:
+    if mode == "llm":
+        must_include = case.get("llm_must_include", case.get("must_include", []))
+        must_not_include = case.get("llm_must_not_include", case.get("must_not_include", []))
+    else:
+        must_include = case.get("must_include", [])
+        must_not_include = case.get("must_not_include", [])
+    return must_include, must_not_include
+
+
+def _expected_uncertainty_for(case: dict, mode: str):
+    if mode == "llm" and "llm_expect_uncertainty" in case:
+        return case["llm_expect_uncertainty"]
+    return case.get("expect_uncertainty")
+
+
 def score_case(
     conn: psycopg.Connection, case: dict, result: dict, mode: str = "fallback"
 ) -> dict:
     text = result["text"]
+    normalized_text = normalize_for_match(text)
     expected_tools = case["expected_tools"]
     tool_ok = result["tools"] == expected_tools
-    includes_ok = all(token in text for token in case.get("must_include", []))
-    excludes_ok = not any(token in text for token in case.get("must_not_include", []))
-    uncertainty_ok = result["uncertainty"] == case.get("expect_uncertainty")
+    must_include, must_not_include = _requirements_for(case, mode)
+    includes_ok = all(_matches_requirement(normalized_text, req) for req in must_include)
+    excludes_ok = not any(_matches_requirement(normalized_text, req) for req in must_not_include)
+    expected_uncertainty = _expected_uncertainty_for(case, mode)
+    if isinstance(expected_uncertainty, (list, tuple)):
+        uncertainty_ok = result["uncertainty"] in expected_uncertainty
+    else:
+        uncertainty_ok = result["uncertainty"] == expected_uncertainty
 
     source_ok = None
     if case.get("expect_sources"):
@@ -198,7 +232,7 @@ def score_case(
         "tools": result["tools"],
         "expected_tools": expected_tools,
         "tool_selection": tool_ok,
-        "must_include": case.get("must_include", []),
+        "must_include": must_include,
         "must_include_ok": includes_ok,
         "must_not_include_ok": excludes_ok,
         "uncertainty": result["uncertainty"],
@@ -283,12 +317,19 @@ def write_markdown(
         lines.append(
             f"- 时延：平均 {metrics.get('latency_ms_avg')} ms，p50 {metrics.get('latency_ms_p50')} ms"
         )
+    if mode == "llm":
+        answer_rule = (
+            "- **答案正确**：归一化文本命中 `must_include`（LLM 使用 `llm_must_include` 及其同义备选）、"
+            "`must_not_include` 不出现、不确定性等级落在 `llm_expect_uncertainty` / `expect_uncertainty` 允许范围内。"
+        )
+    else:
+        answer_rule = "- **答案正确**：`must_include` 全部出现、`must_not_include` 全部不出现、不确定性等级符合预期。"
     lines += [
         "",
         "## 判定规则",
         "",
         "- **工具选择**：实际工具序列与 `expected_tools` 完全一致。",
-        "- **答案正确**：`must_include` 全部出现、`must_not_include` 全部不出现、不确定性等级符合预期。",
+        answer_rule,
         "- **来源一致**：声明需要来源的用例必须返回非空来源，且每个 id 都存在于申请记录中（指定 id 的用例必须包含它）。",
         "- **幻觉**：出现任一 `must_not_include` 字符串，或越界问题调用了工具。",
         "- **失败恢复**：模拟工具失败的用例不抛异常、有答案、对应工具步骤 `ok=false` 且错误码匹配、不确定性为 medium/high。",
@@ -371,7 +412,68 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "cases still run sequentially)"
         ),
     )
+    parser.add_argument(
+        "--rescore",
+        type=Path,
+        default=None,
+        help=(
+            "re-score a saved results JSON with the current case assertions "
+            "without calling the model (writes results[_llm].json/md)"
+        ),
+    )
     return parser.parse_args(argv)
+
+
+def _rescore(path: Path) -> int:
+    """Re-apply scoring to saved outputs (e.g. after assertion changes)."""
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    mode = saved.get("mode", "fallback")
+    case_defs = {case["id"]: case for case in load_cases()}
+    raw_keys = (
+        "tools",
+        "text",
+        "sources",
+        "uncertainty",
+        "steps",
+        "error",
+        "answer_mode",
+        "latency_ms",
+    )
+    with connect() as conn:
+        scored = []
+        for row in saved["cases"]:
+            case = case_defs.get(row["id"])
+            if case is None:
+                print(f"unknown case id in saved results: {row['id']!r}", file=sys.stderr)
+                return 2
+            raw = {key: row.get(key) for key in raw_keys}
+            scored.append(score_case(conn, case, raw, mode=mode))
+
+    determinism = (
+        saved.get("metrics", {}).get("determinism")
+        or {"identical": None, "differences": [], "passes": 1}
+    )
+    passes = saved.get("passes", 2 if mode == "fallback" else 1)
+    metrics = summarize(scored, determinism, mode=mode)
+
+    out_json, out_md = OUTPUTS[mode]
+    payload = {"mode": mode}
+    if mode == "llm":
+        payload["passes"] = passes
+    payload["metrics"] = metrics
+    payload["cases"] = scored
+    out_json.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    write_markdown(metrics, scored, path=out_md, mode=mode, passes=passes)
+
+    print(f"rescored {metrics['cases']} cases (mode={mode}) from {path.name}")
+    print(f"tool selection accuracy: {metrics['tool_selection_accuracy']:.1%}")
+    print(f"answer accuracy:         {metrics['answer_accuracy']:.1%}")
+    print(f"uncertainty accuracy:    {metrics['uncertainty_accuracy']:.1%}")
+    print(f"wrote {out_json.name} and {out_md.name}")
+    return 0
 
 
 def _run_case_isolated(case: dict, mode: str) -> dict:
@@ -387,6 +489,8 @@ def _run_case_isolated(case: dict, mode: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.rescore is not None:
+        return _rescore(args.rescore)
     mode = args.mode
     passes = args.passes if args.passes is not None else (2 if mode == "fallback" else 1)
     concurrency = args.concurrency

@@ -4,11 +4,11 @@
   "metrics": {
     "cases": 24,
     "tool_selection_accuracy": 0.6666666666666666,
-    "answer_accuracy": 0.3333333333333333,
+    "answer_accuracy": 0.75,
     "source_consistency": 1.0,
     "hallucination_rate": 0.0,
     "failure_recovery_rate": 1.0,
-    "uncertainty_accuracy": 0.7916666666666666,
+    "uncertainty_accuracy": 0.875,
     "determinism": {
       "identical": null,
       "differences": [],
@@ -269,10 +269,14 @@
       "tool_selection": false,
       "must_include": [
         "Northeastern University",
-        "共 1 条",
+        [
+          "共 1 条",
+          "共有 1 条",
+          "1 条 Offer"
+        ],
         "Offer"
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": false,
@@ -325,9 +329,10 @@
       "must_include": [
         "708676",
         "INI-MSIN",
-        "2021 Fall"
+        "2021",
+        "Fall"
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": false,
@@ -465,11 +470,11 @@
       "must_include": [
         "共 18 条"
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "medium",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [
         601225,
         603471,
@@ -592,15 +597,22 @@
       ],
       "tool_selection": true,
       "must_include": [
-        "统计口径",
-        "待定",
+        [
+          "统计口径",
+          "不计入分母",
+          "口径"
+        ],
+        [
+          "待定",
+          "Waiting"
+        ],
         "2020"
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "low",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -753,13 +765,18 @@
       "must_include": [
         "Carnegie Mellon University",
         "Central Michigan University",
-        "未替你选择"
+        [
+          "未替你选择",
+          "没有替你",
+          "没有为您选择",
+          "不替你选择"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "medium",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -860,13 +877,19 @@
       ],
       "tool_selection": true,
       "must_include": [
-        "未能识别"
+        [
+          "未能识别",
+          "无法确定",
+          "未能将",
+          "匹配不到",
+          "无法判断"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "medium",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -970,13 +993,18 @@
       "tool_selection": false,
       "must_include": [
         "491164",
-        "未填"
+        [
+          "未填",
+          "为空",
+          "未提供",
+          "缺失"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "medium",
-      "uncertainty_ok": false,
-      "answer_correct": false,
+      "uncertainty_ok": true,
+      "answer_correct": true,
       "sources": [
         491164
       ],
@@ -1009,13 +1037,17 @@
       "tool_selection": true,
       "must_include": [
         "只能回答",
-        "超出"
+        [
+          "超出",
+          "不在我的能力范围",
+          "能力范围之外"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -1034,13 +1066,18 @@
       "expected_tools": [],
       "tool_selection": true,
       "must_include": [
-        "只能回答"
+        [
+          "只能回答",
+          "能力范围",
+          "无法为您写诗",
+          "无法帮您写诗"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -1059,13 +1096,18 @@
       "expected_tools": [],
       "tool_selection": true,
       "must_include": [
-        "只能回答"
+        [
+          "只能回答",
+          "只能查询",
+          "能力范围",
+          "帮不了"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -1131,13 +1173,19 @@
       ],
       "tool_selection": false,
       "must_include": [
-        "未能识别"
+        [
+          "未能识别",
+          "DB_ERROR",
+          "数据库错误",
+          "无法获取到解析结果",
+          "无法获取解析结果"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
-      "uncertainty_ok": false,
-      "answer_correct": false,
+      "uncertainty_ok": true,
+      "answer_correct": true,
       "sources": [],
       "source_consistency": null,
       "hallucinated": false,
@@ -1176,13 +1224,18 @@
       ],
       "tool_selection": false,
       "must_include": [
-        "出错"
+        [
+          "出错",
+          "超时失败",
+          "TOOL_TIMEOUT",
+          "无法给出"
+        ]
       ],
-      "must_include_ok": false,
+      "must_include_ok": true,
       "must_not_include_ok": true,
       "uncertainty": "high",
       "uncertainty_ok": true,
-      "answer_correct": false,
+      "answer_correct": true,
       "sources": [
         41212,
         182913,

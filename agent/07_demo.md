@@ -24,7 +24,7 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 ```
 
 - **模式**：`AGENT_MODE=auto`（默认）在 `.env` 配置了 `OPENAI_API_KEY` 时走 LLM，否则走确定性 fallback；`fallback` / `llm` 可强制模式。模型失败或 6 轮工具调用未终止时自动降级，并在 `mode` 中如实标注 `fallback`。
-- 当前 `.env` 配了 SenseNova 接口（OpenAI 兼容）；评测与自动化测试固定 `AGENT_MODE=fallback`（`conftest.py` 与 `run_eval`），真实 LLM 的质量局限见 `agent/08_agent_eval.md`「评测局限」。
+- 当前 `.env` 配了 SenseNova 接口（OpenAI 兼容）；24 条评测与自动化测试固定 `AGENT_MODE=fallback`（`conftest.py` 与 `run_eval`）。LLM 路径的歧义处理与不确定性标注由 `agent/llm_planner.py` 确定性守卫（见下「边界与失败处理」），但 LLM 仍未进入 24 条自动评测，见 `agent/08_agent_eval.md`「评测局限」。
 - 演示慢响应/中断：`AGENT_ARTIFICIAL_DELAY_MS=120000 python -m uvicorn agent.server:app --port 8000`（默认 0）。
 
 ## 架构
@@ -67,7 +67,8 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 - **工具报错/超时**：工具返回统一错误包；`call_tool` 把超时（`run_with_timeout` 抛出的 `TimeoutError`，以及数据库 `QueryCanceled`）映射为 `TOOL_TIMEOUT`（`retryable=true`），规划器不崩溃、不伪造数字，回答说明工具出错并标 `uncertainty=high`；失败步骤仍落库（`ok=false` + 错误码）。
 - **结果过大**：行数上限 50、默认 10，`truncated=true` 时答案写明「共 N 条，显示前 K 条」并标 `medium` 不确定性。
 - **问题超出范围**：不调用任何工具，直接说明能力范围，`uncertainty=high`。
-- **校名歧义/低置信**：不静默裁定；fallback 列出候选并改按原文检索，`uncertainty=medium`；详情与检索结果保留 `needs_review`。
+- **校名歧义/低置信**：不静默裁定；fallback 列出候选并改按原文检索，`uncertainty=medium`；详情与检索结果保留 `needs_review`。LLM 路径同样受约束：系统提示要求列出候选并按原文检索；`_ambiguity_guard` 发现模型用候选标准名查询歧义校名时抛出 `LLMPlannerError` → 降级 fallback 并改标 `mode=fallback`；答案缺候选时由 `_with_ambiguity_notice` 补确定性说明。
+- **不确定性标注**：LLM 路径不信任模型自报，`_uncertainty_for` 从本次运行的工具信封推导——工具失败或未调用任何工具 → `high`；校名歧义、未匹配、结果截断、空结果、详情待复核/不存在 → `medium`；证据干净才 `low`。
 - **模型失败**：LLM 调用异常 / 空答案 / 超过 6 轮工具调用 → 降级到确定性 fallback，`agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`。
 
 ## 设计取舍
@@ -82,7 +83,7 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 
 ```bash
 python -m db.run_checks          # 11 条数据/映射断言
-pytest -q                        # 85 个用例
+pytest -q                        # 90 个用例
 python -m agent.eval.run_eval    # 24 条评测，每例两遍比对确定性
 ```
 

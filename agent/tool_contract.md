@@ -47,4 +47,5 @@ result = call_tool(conn, "resolve_school_name", {"raw_name": "NEU"})
 - **fallback**（确定性规则路由）与 **llm**（OpenAI 兼容接口，temperature=0，最多 6 轮工具调用）产出**结构完全相同**的事件与轨迹。
 - 模型只接收：系统提示（数据口径 + 行为规则）、工具 schema、**已封顶的工具返回信封**——绝不发送原始表数据。
 - 模型或 API 失败 → 运行降级到 fallback，且 `agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`（如实标注谁产出了答案）。
+- LLM 路径的 `uncertainty` 不交给模型自报：`LLMPlanner` 从工具信封推导（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`）；模型若用歧义校名的候选标准名调用 `search_offers`/`offer_stats`，守卫抛出 `LLMPlannerError` 并降级到 fallback，避免“按候选名查空集就断言没有记录”。
 - 无密钥时 `AGENT_MODE=auto` 自动选 fallback。

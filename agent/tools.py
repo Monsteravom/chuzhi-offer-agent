@@ -103,6 +103,11 @@ def call_tool(conn: psycopg.Connection, name: str, args: dict) -> dict:
         )
     except ToolArgError as error:
         return envelope_err(INVALID_PARAM, str(error))
+    except TimeoutError:
+        # run_with_timeout raises TimeoutError (via future.result) after
+        # conn.cancel(); surface it as the documented retryable envelope
+        # instead of letting the exception escape call_tool.
+        return envelope_err(TOOL_TIMEOUT, "tool timed out", retryable=True)
     except psycopg.errors.QueryCanceled:
         return envelope_err(TOOL_TIMEOUT, "tool timed out", retryable=True)
     except psycopg.Error as error:

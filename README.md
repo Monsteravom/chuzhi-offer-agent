@@ -107,7 +107,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 | 方向 | 交付物 |
 |---|---|
 | A2 学校实体匹配 | `data_backend/03_mapping.md`、`data_backend/school_mapping.csv`、`data_backend/school_mapping_review.csv`、`data_backend/matching/`（resolver、词典 `aliases_*.csv`、策略常量 `policy.py`、构建/复核/导出）、`tests/matching/` |
-| B1 Agent Demo | `agent/tools.py`（4 个只读工具）、`agent/tool_contract.md`、`agent/planner.py`（降级规划器）、`agent/llm_planner.py`（LLM 工具调用）、`agent/runner.py`（轨迹落库）、`agent/server.py`（SSE）、`agent/cli.py` |
+| B1 Agent Demo | `agent/07_demo.md`（启动/架构/工具边界/取舍）、`agent/tools.py`（4 个只读工具）、`agent/tool_contract.md`、`agent/planner.py`（降级规划器）、`agent/llm_planner.py`（LLM 工具调用）、`agent/runner.py`（轨迹落库）、`agent/server.py`（SSE）、`agent/cli.py` |
 | B2 加分：评测 | `agent/eval/cases.json`（24 条）、`agent/eval/run_eval.py`、`agent/eval/results.json`、`agent/eval/results_baseline.json`、`agent/08_agent_eval.md` |
 | C2 Agent 对话界面 | `frontend/agent_chat/`（Vite + React）、`frontend/C2_agent_ui.md`（协议、取舍、业务价值/风险/指标、手动走查清单） |
 | 数据与数据库 | `data/`（原始三文件 + `SHA256SUMS`）、`db/schema.sql`、`db/seed.py`、`db/bootstrap.py`、`db/checks/{core,mapping}.sql`、`db/run_checks.py`、`docker-compose.yml` |
@@ -135,6 +135,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 │   ├── cli.py                命令行入口
 │   ├── eval/                 24 条评测用例、评分脚本与结果
 │   ├── 08_agent_eval.md      评测与失败分析报告
+│   ├── 07_demo.md            B1 说明：启动、架构、工具边界与取舍
 │   └── tool_contract.md      工具契约
 ├── frontend/
 │   ├── agent_chat/           Vite + React 对话界面
@@ -150,12 +151,12 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 - **Agent 工具**：只读、固定 schema、无任意 SQL 工具；统一错误包 `{ok,data,error_code,message,retryable}`；行数上限 50；5 秒硬超时（超时取消查询）；空结果是成功空集（ADR-0002）。
 - **统计口径**：录取率 = `(Offer + AD无奖 + AD小奖) / (申请数 − Waiting)`，`Waiting` 单列不计入分母；`application_result` 五类枚举固定。
 - **SSE 契约**：固定事件顺序、心跳、断开取消；每次运行写 `agent_run`/`agent_step`，`done` 后前端重取 `/api/runs/{id}` 核对轨迹一致（ADR-0003）。
-- **LLM 路径**：模型只拿到系统提示、工具 schema 与封顶后的工具信封，绝不发送原始表数据；失败或 6 轮未终止则降级到 fallback 并改标 `mode`。
+- **LLM 路径**：模型只拿到系统提示、工具 schema 与封顶后的工具信封，绝不发送原始表数据；失败或 6 轮未终止则降级到 fallback 并改标 `mode`。真实 LLM 的歧义处理明显弱于 fallback，局限见「已知边界」。
 - **确定性与可复现**：复核抽样 `seed=42`；评测每例跑两遍比对签名且 `results.json` 跨运行字节一致；`db.bootstrap`/`build` 幂等；人工裁定跨 `build_all` 重建保留。
 
 ## 已知边界
 
-- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`，`agent.eval.run_eval` 固定以 fallback 模式评测）。填好 `.env` 后 `AGENT_MODE=auto` 即启用。
+- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`，`agent.eval.run_eval` 固定以 fallback 模式评测）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。**实测发现真实 LLM 在歧义样例（`CMU 2021 年秋季的申请结果有哪些？`）会用标准候选名查询得到空集后误答「没有记录」（原文 `CMU` 实际 85 条），且 `LLMPlanner` 目前固定标注 `uncertainty=low`；LLM 路径尚未纳入自动评测（见 `agent/08_agent_eval.md`「评测局限」），演示/评测建议显式 `AGENT_MODE=fallback`。**
 - 评测只覆盖 fallback 模式、24 条小样本，期望数字与当前数据快照绑定（详见 `agent/08_agent_eval.md` 的「评测局限」）。
 - 对话为单轮问答；不含多轮记忆、用户鉴权、SSE 断点续传。
 - `data/` 内含完整申请数据，仅在本私有仓库中保存；如需公开仓库，应先从历史中移除 `data/`，而不是只删除当前文件。

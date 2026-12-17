@@ -91,16 +91,27 @@ def test_search_tool_empty_result_is_success_not_error(db):
     assert result["data"]["truncated"] is False
 
 
-def test_timeout_produces_retryable_error(db):
+def test_timeout_produces_retryable_error(db, monkeypatch):
     import time
 
-    from agent.tools import run_with_timeout
+    import agent.tools as tools_module
 
     def slow_tool(conn, **kwargs):
-        time.sleep(2)
+        time.sleep(0.2)
 
-    with pytest.raises(TimeoutError):
-        run_with_timeout(slow_tool, db, timeout_seconds=0.1)
+    tools_module.TOOLS["slow_tool"] = {
+        "description": "slow test tool",
+        "schema": {},
+        "func": slow_tool,
+    }
+    monkeypatch.setattr(tools_module, "TOOL_TIMEOUT_SECONDS", 0.05)
+    try:
+        result = tools_module.call_tool(db, "slow_tool", {})
+        assert result["ok"] is False
+        assert result["error_code"] == TOOL_TIMEOUT
+        assert result["retryable"] is True
+    finally:
+        del tools_module.TOOLS["slow_tool"]
 
 
 def test_unknown_tool_gets_its_own_error_code(db):

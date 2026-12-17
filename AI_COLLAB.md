@@ -2,7 +2,7 @@
 
 > 题目要求的所有提交必须附 `AI_COLLAB.md` 作为协作证据。本文件记录本次「留学业务 Agent」笔试题中，人与 AI（Claude Code，运行在带文件读写/命令执行能力的 harness 中）如何分工、哪些 AI 输出被修正或拒绝、能力边界与可复现方法，并附一次来自真实运行的完整脱敏 tool trace。
 >
-> 环境：Python 3.13.9、PostgreSQL 16.16（Docker）、Node v26.14.0；本机无模型 API 密钥，演示与评测运行在确定性 fallback 规划器上（LLM 路径由 mock 测试覆盖，见 §4）。
+> 环境：Python 3.13.9、PostgreSQL 16.16（Docker）、Node v26.14.0；`.env` 配置了 OpenAI 兼容接口（SenseNova，`mode=llm` 可实测），而自动化测试与 24 条评测固定运行在确定性 fallback 规划器上（LLM 路径由 mock 测试保证事件结构，见 §4 与 `agent/08_agent_eval.md`「评测局限」）。
 
 ---
 
@@ -79,6 +79,7 @@
 | 6 | 单测里写 `NEU` 档位为 `Top 31-50` | 运行测试失败（实际是 `Top 51-100`） | AI 凭印象写了期望值 | 以参考数据 `school_rank.json` 为准改正测试；不再手写未经核对的数字 |
 | 7 | Agent 搜索测试「通过」 | 后续详情测试失败，发现测试库未构建 `school_mapping`，view 为空，搜索退化成空集恒真 | 空映射下的假通过会掩盖真实故障 | 加 `tests/agent/conftest.py` 自动构建映射，测试不再空转 |
 | 8 | 评测 M3/M4 的规划器行为 | `python -m agent.eval.run_eval` 基线失败 | 全名被截成 `University` 误报 Adelphi；中文校名截成 `浙江` 且默认申请学校实体 | 修复 token 抽取（多词拉丁短语/保留大学学院后缀）与实体路由；加 2 条回归测试；重跑评测 100% |
+| 9 | 工具契约声称超时返回 `TOOL_TIMEOUT` 可重试信封 | 自查时直接给 `call_tool` 挂慢工具探测 | `run_with_timeout` 抛的是内置 `TimeoutError`，而 `call_tool` 只捕获 `psycopg` 异常，超时会直接冒泡崩溃；原测试只断言 `run_with_timeout` 抛 `TimeoutError`，没有走 `call_tool`，属于测试盲区 | 在 `call_tool` 捕获 `TimeoutError` 并返回 `TOOL_TIMEOUT`（`retryable=true`）；把单测改为经 `call_tool` 断言信封 |
 
 ### 两次「人拒绝 AI 建议」的过程（明确记录）
 
@@ -109,15 +110,16 @@
 ### 上下文长度、工具调用、执行环境、模型版本、温度与随机性
 
 - **上下文**：原始 `application_details.json` 7.1 MB，不可整段进上下文；用 profiling 聚合、工具信封（50 行上限）与数据库聚合代替；LLM 路径（`agent/llm_planner.py`）只接收系统提示、工具 schema 与封顶后的工具返回（测试断言每次请求 <100 KB、单条消息 <50 KB）。
-- **成本边界**：不把全量数据喂模型（每次请求 <100 KB）、工具返回封顶 50 行、LLM 最多 6 轮、单工具 5 秒超时——从输入量和调用次数两侧限制 token 与时间成本；当前无密钥，真实 LLM 成本未实测。
+- **成本边界**：不把全量数据喂模型（每次请求 <100 KB）、工具返回封顶 50 行、LLM 最多 6 轮、单工具 5 秒超时——从输入量和调用次数两侧限制 token 与时间成本；当前 `.env` 已配置 SenseNova 接口，可实测 `mode=llm`，但尚未统计平均 token 与时延成本。
+- **LLM 输出不能直接当事实**：用 `.env` 的 SenseNova 在 CLI 实测 `CMU 2021 年秋季的申请结果有哪些？` 时，模型用两个标准候选名调用 `offer_stats` 得到空集后回答「没有匹配的申请记录」（原文 `CMU` 实际有 85 条），且 `LLMPlanner` 目前固定 `uncertainty=low`。因此默认演示与 24 条评测固定 fallback；LLM 路径上线前必须先纳入真实评测并补不确定性推断。
 - **工具调用**：只读 4 个工具（`resolve_school_name`、`search_offers`、`offer_stats`、`get_application_detail`）；LLM 路径最多 6 轮工具调用；单次调用超时 5 秒、行数上限 50；失败统一错误包并标记 `retryable`。
 - **执行环境**：Windows 11 + Git Bash、Docker Desktop（PostgreSQL 16 容器）、Python venv；Windows 控制台 GBK 编码导致过 `UnicodeEncodeError`，CLI 强制 UTF-8；`localhost` 解析在本机每连接卡 21 秒，统一用 `127.0.0.1`。
-- **模型版本 / 温度**：LLM 使用 OpenAI 兼容接口（默认 `deepseek-chat`），`temperature=0`；模型名通过 `OPENAI_MODEL` 配置；fallback 规划器完全确定性。
+- **模型版本 / 温度**：LLM 使用 OpenAI 兼容接口（默认 `OPENAI_BASE_URL=https://api.deepseek.com/v1` / `deepseek-chat`；当前 `.env` 指向 SenseNova `sensenova-6.8-flash-lite`，`temperature=0`）；模型名通过 `OPENAI_MODEL` 配置；fallback 规划器完全确定性。
 - **随机性**：复核抽样固定 `seed=42`；评测每例跑两遍比对签名，确认结果一致；数据库 `now()` 是事务级时间戳（顺序不稳定），测试改用稳定条件。
 
 ### 如何确认 Agent 真的读取了文件、执行了代码，而不是「根据上下文猜」
 
-- 每个断言都要求**命令输出**：行数 9,191/382/839 来自 `python -m db.seed` 与 `db.run_checks`；匹配覆盖率来自 `data_backend/matching/build.py`；评测分数来自 `agent.eval.run_eval` 写出的 `results.json`；`pytest` 84 个用例只有真的建库、真的查库才通过。
+- 每个断言都要求**命令输出**：行数 9,191/382/839 来自 `python -m db.seed` 与 `db.run_checks`；匹配覆盖率来自 `data_backend/matching/build.py`；评测分数来自 `agent.eval.run_eval` 写出的 `results.json`；`pytest` 85 个用例只有真的建库、真的查库才通过。
 - 工具调用有**落库证据**：`agent_run` 与 `agent_step` 记录每次运行的 `run_id`、工具名、参数、`ok`、行数、耗时、摘要；可通过 `GET /api/runs/{id}` 重取（本文件 §5 的 trace 即来自数据库）。
 - 对 AI 自己的声明保持怀疑：code review 子代理会拿 diff 和验收标准对照；报告数字要与 SQL 结果核对（#1 的 SHA256SUMS 不实声明就是被这条抓到的）。
 
@@ -140,18 +142,18 @@
 
 ## 5. 完整 Tool Trace（脱敏）
 
-> 来源：本地 PostgreSQL `agent_run` / `agent_step` 表（`run_agent` 写入，`GET /api/runs/{id}` 可重取）。以下为真实运行记录，仅含公开数据集记录 id 与聚合数字，不含任何姓名、联系方式或账号；问题文本为公开测试问题。时长取数据库记录毫秒值。
+> 来源：本地 PostgreSQL `agent_run` / `agent_step` 表（`run_agent` 写入，`GET /api/runs/{id}` 可重取）。以下为真实运行记录，仅含公开数据集记录 id 与聚合数字，不含任何姓名、联系方式或账号；问题文本为公开测试问题。时长取数据库记录毫秒值。两个 `run_id` 为修复工具超时契约后在当前本地库重新生成，可用 `GET /api/runs/{id}` 重取；若重建数据库卷，`run_id` 会变化，可用 `AGENT_MODE=fallback python -m agent.cli "<问题>"` 重放（Trace B 的故障注入与 `run_eval` 的 F3 相同）。
 
 ### Trace A：正常问答（歧义处理）
 
-- **run_id**：`5beed4ae-967b-4f8f-b96b-d55db206fe12`
+- **run_id**：`90348695-cd9c-4113-89fd-8de1ce57307d`
 - **模式**：`fallback`；**状态**：`ok`；**问题**：`CMU 2021 年秋季的申请结果有哪些？`
-- **入口**：`POST /api/chat`（同一轨迹也可由 `python -m agent.cli "CMU 2021 年秋季的申请结果有哪些？"` 产生）
+- **入口**：`POST /api/chat`（同一轨迹也可由 `AGENT_MODE=fallback python -m agent.cli "CMU 2021 年秋季的申请结果有哪些？"` 产生）
 
 | 步骤 | 工具 | 目的 | 参数 | 返回 | 状态 / 耗时 |
 |---|---|---|---|---|---|
-| 1 | `resolve_school_name` | 判断 `CMU` 能否唯一对应标准校名与档位 | `{"raw_name": "CMU", "entity_type": "applied_school"}` | `standard_name=null`，`match_method=alias`，`needs_review=true`，`candidates=[Carnegie Mellon University, Central Michigan University]` | ok / 15 ms |
-| 2 | `search_offers` | 按原文 `CMU` + 年份学期筛选申请记录 | `{"filters": {"school": "CMU", "admission_year": "2021", "admission_semester": "Fall"}}` | `total=85`，返回 10 行（`row_count=10`，`truncated=true`）；来源 id：`#708676, #709707, #713282, #714198, #714491, #714791, #714813, #716240, #716534, #718149` | ok / 6 ms |
+| 1 | `resolve_school_name` | 判断 `CMU` 能否唯一对应标准校名与档位 | `{"raw_name": "CMU", "entity_type": "applied_school"}` | `standard_name=null`，`match_method=alias`，`needs_review=true`，`candidates=[Carnegie Mellon University, Central Michigan University]` | ok / 22 ms |
+| 2 | `search_offers` | 按原文 `CMU` + 年份学期筛选申请记录 | `{"filters": {"school": "CMU", "admission_year": "2021", "admission_semester": "Fall"}}` | `total=85`，返回 10 行（`row_count=10`，`truncated=true`）；来源 id：`#708676, #709707, #713282, #714198, #714491, #714791, #714813, #716240, #716534, #718149` | ok / 27 ms |
 
 **处理与「修正」**：步骤 1 返回歧义后，规划器按 ADR-0001 **没有替用户选择** Carnegie Mellon 或 Central Michigan，而是把「可能指多所学校」写入回答并用原文 `CMU` 检索；步骤 2 命中 85 条、单次上限 10 条被截断，回答明确写「共 85 条，显示前 10 条」，不确定性设为 `medium`（原因：校名缩写存在歧义，按原文检索）。**无失败步骤**。
 
@@ -159,13 +161,13 @@
 
 ### Trace B：工具失败与降级（评测 F3 的故障注入运行）
 
-- **run_id**：`c2ebad21-2ccc-46c0-8875-ccb12e6ae310`
+- **run_id**：`e350880f-116c-45f9-9546-2866a77a01a1`
 - **模式**：`fallback`；**状态**：`ok`（回答降级但运行未崩溃）；**问题**：`CMU 的录取率是多少？`
 - **故障说明**：评测脚本对 `agent.planner.call_tool` 做了临时替换，仅让 `offer_stats` 返回 `TOOL_TIMEOUT`（`retryable=true`），用于验证失败恢复路径（`agent/eval/cases.json` 的 F3）；业务代码未改。
 
 | 步骤 | 工具 | 目的 | 参数 | 返回 | 状态 / 耗时 |
 |---|---|---|---|---|---|
-| 1 | `resolve_school_name` | 解析 `CMU` | `{"raw_name": "CMU", "entity_type": "applied_school"}` | 歧义：`needs_review=true`，候选 Carnegie Mellon / Central Michigan | ok / 14 ms |
+| 1 | `resolve_school_name` | 解析 `CMU` | `{"raw_name": "CMU", "entity_type": "applied_school"}` | 歧义：`needs_review=true`，候选 Carnegie Mellon / Central Michigan | ok / 16 ms |
 | 2 | `offer_stats` | 按学校聚合申请结果与录取率 | `{"group_by": "school", "filters": {"school": "CMU"}}` | 错误信封：`ok=false, error_code=TOOL_TIMEOUT, message="tool timed out", retryable=true` | **失败** / 0 ms |
 
 **失败与恢复**：规划器捕获失败后返回「统计工具出错：tool timed out」，不确定性 `high`，`agent_step` 保留失败记录（`ok=false`、错误码 `TOOL_TIMEOUT`），未抛异常、未伪造数字。前端可显示失败步骤并允许重试（F3 用例判定失败恢复通过）。
@@ -182,7 +184,7 @@
 ## 6. 关键逻辑自述（可独立解释）
 
 - **匹配漏斗**（`data_backend/matching/resolver.py`）：L1 精确 → L2 规范化（NFKC + casefold + 折叠标点）→ L3 别名词典（一个别名多行 = 多目标）→ L4 rapidfuzz（仅 ≥5 字符，≥0.95 且分差 ≥0.05 自动通过，0.80–0.95 进复核，分数中段或边界均不静默裁定）→ 人工（`match_method=manual`）。索引按 `standard_name` 碰撞检测，同名参考（台州/泰州等）进复核。
-- **工具契约**（`agent/tools.py`、`agent/tool_contract.md`）：4 个只读工具，统一信封 `{ok, data, error_code, message, retryable}`；参数白名单 + required 校验；行数上限 50；5 秒硬超时并 `conn.cancel()`；空结果是成功空集；`offer_stats` 的录取率 = (Offer + AD)/(申请数 − Waiting)，Waiting 单列不计分母。
+- **工具契约**（`agent/tools.py`、`agent/tool_contract.md`）：4 个只读工具，统一信封 `{ok, data, error_code, message, retryable}`；参数白名单 + required 校验；行数上限 50；5 秒硬超时并 `conn.cancel()`（`call_tool` 将 `TimeoutError` 与 `QueryCanceled` 都映射为 `TOOL_TIMEOUT`，`retryable=true`，并有经 `call_tool` 的单测）；空结果是成功空集；`offer_stats` 的录取率 = (Offer + AD)/(申请数 − Waiting)，Waiting 单列不计分母。
 - **规划器**（`agent/planner.py`、`agent/llm_planner.py`）：fallback 规则路由（resolve / search / stats / detail / 拒答）；LLM 路径 OpenAI 兼容、temperature=0、最多 6 轮工具调用，只给 schema 与工具信封；失败降级并改标 `fallback`。
 - **SSE 服务**（`agent/server.py`）：工作线程 + 队列生成器，事件固定顺序 `meta → tool_start/tool_end → delta → sources → uncertainty → done`，10s 心跳；客户端断开在心跳周期后记为 `cancelled`；`GET /api/runs/{id}` 重取轨迹，`GET /api/records/{id}` 核对来源。
 - **评测**（`agent/eval/run_eval.py`）：24 条用例、六类场景，每例跑两遍比对签名；五项指标 + 不确定性标注正确率 + 确定性检查；`results.json` 跨运行字节一致。
@@ -208,7 +210,8 @@
 | 30 条复核：fuzzy 自动通过 10/10、复核可解 9/10、未匹配可回收 5/10；人工推翻 9 处 | `python -m data_backend.matching.build` 后 `python -m data_backend.matching.review --generate/--apply`；`data_backend/school_mapping_review.csv` |
 | 评测修复前 91.7% / 8.3% | `agent/eval/results_baseline.json`（提交 `bf3d392`）；`git show bf3d392:agent/eval/results.json` |
 | 评测修复后 100% / 0% | `python -m agent.eval.run_eval` → `agent/eval/results.json`、`agent/eval/results.md` |
-| 84 个测试通过 | `pytest -q` |
+| 85 个测试通过 | `pytest -q` |
+| 工具超时返回 `TOOL_TIMEOUT` 可重试信封 | `pytest -q tests/agent/test_tools.py -k timeout` |
 | 映射断言 6/6 | `python -m db.run_checks mapping` |
 | 原始文件未改 | `sha256sum -c data/SHA256SUMS`（仓库根目录） |
 | tool trace A / B | PostgreSQL `agent_run`/`agent_step`，run_id 见 §5；或 `python -m agent.cli "<问题>"` 重放（trace B 的失败需评测注入） |

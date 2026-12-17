@@ -58,26 +58,55 @@ PY
 
 ## Top 20 未匹配案例（按记录数）
 
-申请学校侧（这些是**有意不配**的：多数目标不在参考集，如 Penn State / Bentley；或输入本身不是单一校名）：
+申请学校侧 Top 20（这些是**有意不配**的：多数目标不在参考集，如 Penn State / Bentley；或输入本身不是单一校名/缩写）：
 
 | 原始名 | 记录数 | 不配原因 |
 |---|---:|---|
-| UMD | 46 | 歧义（Maryland/Minnesota Duluth 等），词典未收 |
-| PENNSTATE / Penn State | 24 | **参考集无 Pennsylvania State** |
-| SMU | 12 | 歧义（Southern Methodist / SMU 各校） |
-| RPI | 11 | 缩写未收（可作改进项） |
-| UC Davis | 11 | 带空格变体，规范化应已覆盖——待查 |
-| PSU | 10 | 歧义（Portland/Penn State） |
-| SJSU / USFCA / USF / RIT / WFU / IIT 等 | 各 6–10 | 参考集无此校或缩写未收 |
+| UMD | 46 | 歧义（Maryland / Minnesota Duluth 等），词典未收 |
+| PENNSTATE | 18 | **参考集无 Pennsylvania State** |
+| SMU | 12 | 歧义（Southern Methodist / SMU 各校），词典未收 |
+| RPI | 11 | 缩写未收（参考集为 Rensselaer Polytechnic Institute） |
+| UC Davis | 11 | 缩写/连写变体未入词典；参考集标准名为 `University of California, Davis`，规范化无法把 `UC Davis` 展开（`University of California--Davis` 走 normalized 可命中） |
+| PSU | 10 | 歧义（Penn State / Portland State），词典未收 |
+| SJSU | 10 | 缩写未收（参考集无 San Jose State） |
+| USFCA | 10 | 缩写未收（参考集为 University of San Francisco） |
+| IIT | 8 | 缩写歧义（Illinois Institute of Technology 等），词典未收 |
+| NYU Courant | 7 | 院系后缀（Courant）未剥离 |
+| RIT | 7 | 缩写未收（参考集为 Rochester Institute of Technology） |
+| USF | 7 | 缩写歧义（University of San Francisco / South Florida），词典未收 |
+| IUPUI | 6 | 缩写未收（参考集无 IUPUI） |
+| Penn State | 6 | **参考集无 Pennsylvania State** |
+| SIT | 6 | 缩写歧义（Stevens / Syracuse 等），词典未收 |
+| UC Irvine | 6 | 缩写变体未入词典（参考集为 `University of California--Irvine`） |
+| UGA | 6 | 缩写未收（参考集为 University of Georgia） |
+| UTHSC-H | 6 | 缩写未收（参考集无此校） |
+| WFU | 6 | 缩写未收（参考集为 Wake Forest University） |
+| Caltech | 5 | 缩写未收（参考集为 California Institute of Technology） |
 
-本科院校侧（Top 15 全部是**有意不配**）：
+本科院校侧 Top 20（全部是**有意不配**）：
 
 | 原始名 | 记录数 | 不配原因 |
 |---|---:|---|
-| UCSD / UCLA / UCD / UCSB / UCI / NYU / USC / NEU / UIUC | 各 6–27 | **本科在美**：软科是大陆榜，无此校 |
-| CUHK / HKU / NTU | 各 6–12 | 港校/海外，不在大陆榜 |
-| SCU | 8 | 歧义（四川大学 vs Santa Clara），单候选不裁定 |
-| BNU / BJUT | 各 7–8 | 缩写未收（可作改进项） |
+| UCSD | 27 | **本科在美**：软科是大陆榜，无此校 |
+| UIUC | 15 | 本科在美，不在大陆榜 |
+| CUHK | 12 | 港校，不在大陆榜 |
+| NTU | 9 | 港校/海外，不在大陆榜 |
+| UCLA | 9 | 本科在美，不在大陆榜 |
+| BNU | 8 | 缩写未收（北京师范大学） |
+| NEU | 8 | 本科在美，不在大陆榜 |
+| SCU | 8 | 歧义（四川大学 vs Santa Clara），词典未收、不裁定 |
+| UCD | 8 | 本科在美，不在大陆榜 |
+| BJUT | 7 | 缩写未收（北京工业大学） |
+| UCSB | 7 | 本科在美，不在大陆榜 |
+| USC | 7 | 本科在美，不在大陆榜 |
+| HKU | 6 | 港校，不在大陆榜 |
+| NYU | 6 | 本科在美，不在大陆榜 |
+| UCI | 6 | 本科在美，不在大陆榜 |
+| UMN | 6 | 本科在美，不在大陆榜 |
+| University of Toronto | 6 | 海外院校，不在大陆榜 |
+| HKUST | 5 | 港校，不在大陆榜 |
+| OHIOSTATE | 5 | 本科在美，不在大陆榜 |
+| PSU | 5 | 本科在美 / 缩写，不在大陆榜 |
 
 复现：
 
@@ -88,21 +117,37 @@ with connect() as conn:
     for et, col in (("applied_school","school_name"),("undergraduate_school","undergraduate_school_name")):
         rows = conn.execute(f"""SELECT m.raw_name, count(*) rec FROM applications a
             JOIN school_mapping m ON m.entity_type=%s AND m.raw_name=a.{col}
-            WHERE m.match_method='unmatched' GROUP BY 1 ORDER BY rec DESC LIMIT 15""", (et,)).fetchall()
+            WHERE m.match_method='unmatched' GROUP BY 1 ORDER BY rec DESC, m.raw_name LIMIT 20""", (et,)).fetchall()
         print(et, [(r["raw_name"], r["rec"]) for r in rows])
 PY
 ```
 
-## Top 歧义案例（复核队列，按记录数）
+## Top 20 歧义案例（复核队列，按记录数）
 
-| 原始名 | 侧 | 记录数 | 候选 |
+| 原始名 | 侧 | 记录数 | 候选（前 2） |
 |---|---|---:|---|
-| CMU / cmu | 申请 | 516 | Carnegie Mellon / Central Michigan |
-| USC / usc | 申请 | 412 | Southern California / South Carolina |
+| CMU | 申请 | 504 | Carnegie Mellon / Central Michigan |
+| USC | 申请 | 391 | South Carolina / Southern California |
 | UW | 申请 | 130 | Washington / Wisconsin--Madison |
-| OSU | 申请 | 22 | Ohio / Oklahoma / Oregon State（三目标） |
-| VANDERBILT、BUFFALO、FORDHAM 等 | 申请 | 各 7–10 | 模糊 0.9 命中但非全名，逐条人工 |
-| 交大 | 本科 | 少量 | 上海交大 / 西安交大 / 北交大（三目标） |
+| OSU | 申请 | 22 | Oklahoma State / Oregon State / Ohio State（三目标） |
+| usc | 申请 | 21 | South Carolina / Southern California |
+| cmu | 申请 | 12 | Carnegie Mellon / Central Michigan |
+| BUFFALO | 申请 | 10 | University at Buffalo--SUNY（0.9） / Baylor（0.6） |
+| VANDERBILT | 申请 | 10 | Vanderbilt（0.9） / Alvernia（0.54） |
+| University of Washington, Seattle | 申请 | 8 | Washington（0.863） / Iowa（0.84） |
+| FORDHAM | 申请 | 7 | Fordham（0.9） / Miami--Oxford（0.655） |
+| Columbia U | 申请 | 5 | Columbia（0.9） / East Carolina（0.6） |
+| Vanderbilt | 申请 | 5 | Vanderbilt（0.9） / Alvernia（0.54） |
+| 台湾交通大学 | 本科 | 5 | 台湾阳明交通大学 / 台湾大学 |
+| LEHIGH | 申请 | 4 | Lehigh（0.9） / Creighton（0.6） |
+| New York University Tandon School of Engineering | 申请 | 4 | New York University（0.9） / Baylor（0.731） |
+| NOTREDAME | 申请 | 4 | Notre Dame（0.9） / Fordham（0.562） |
+| Ohio State University | 申请 | 4 | Ohio State（0.927） / Boise State（0.872） |
+| Rutgers University | 申请 | 4 | Rutgers--New Brunswick（0.9） / Rutgers--Camden（0.85） |
+| SEATTLEU | 申请 | 4 | Seattle University（0.9） / Boise State（0.675） |
+| TULANE | 申请 | 4 | Tulane（0.9） / Tulsa（0.655） |
+
+> `CMU` 与 `cmu`、`USC` 与 `usc` 在复核中按同一实体理解；表按原始写法逐行列出，复现 SQL 与上节相同条件 `needs_review=TRUE` 排序 `LIMIT 20`。
 
 复现：
 
@@ -114,7 +159,7 @@ with connect() as conn:
         FROM applications a JOIN school_mapping m
           ON (m.entity_type='applied_school' AND m.raw_name=a.school_name)
           OR (m.entity_type='undergraduate_school' AND m.raw_name=a.undergraduate_school_name)
-        WHERE m.needs_review GROUP BY 1,2,4 ORDER BY rec DESC LIMIT 10""").fetchall()
+        WHERE m.needs_review GROUP BY 1,2,4 ORDER BY rec DESC, m.raw_name LIMIT 20""").fetchall()
     for r in rows: print(r["raw_name"], r["entity_type"], r["rec"], r["candidates"][:2])
 PY
 ```
@@ -165,7 +210,7 @@ PY
 
 `undergraduate_school_rank`（申请人自报）与匹配到的软科 `评价` 层次交叉（875 条双字段齐全的已匹配记录）：
 
-| 自报 \ 匹配 | 双一流 | 双一流/211 | 双一流/985/211 | 违约 |
+| 自报 \ 匹配 | 双一流 | 双一流/211 | 双一流/985/211 | 矛盾 |
 |---|---:|---:|---:|---:|
 | 本科Top15 | 2 | 37 | 336 | 2（应含 985/211） |
 | 本科Top30 | 0 | 81 | 220 | 0 |
@@ -208,6 +253,14 @@ rows=list(csv.DictReader(open('data/软科总榜单.csv',encoding='utf-8-sig')))
 print(collections.Counter(r['评价'] or '<empty>' for r in rows))
 PY
 ```
+
+## Agent 遇到低置信度 / 歧义时怎么处理
+
+- **解析工具与批处理同一实现**：`agent/tools.py::resolve_school_name` 直接调用 `SchoolResolver.resolve`；低置信（fuzzy 0.80–0.95）或多候选都返回 `needs_review=true`、`standard_name=null`、`candidates` 非空（见 `data_backend/matching/policy.py`）。
+- **规划器不替用户选**：fallback 遇到 `needs_review` 且 `candidates` 非空时，把候选写进回答并标 `uncertainty=medium`；用户问检索/统计时改按**原文**检索（不按任一候选名），问档位时只返回候选列表。LLM 路径通过同一个工具契约拿到 `needs_review`，系统提示要求如实转述、不得替用户挑选。
+- **未匹配也不猜**：`needs_review=false` 且 `standard_name=null` 时，问档位回答「未能识别」，问检索按原文检索并允许空结果；详情接口如实返回 `needs_review` 与空标准名（`get_application_detail`、`search_offers` 均不静默补全）。
+- **人工裁定写回**：复核队列由人填写 `school_mapping_review.csv` → `python -m data_backend.matching.review --apply` 写回 `match_method='manual'`，重建 `build` 时 `reviewed=true` 行保留；Agent 读到的就是含人工裁定的 `school_mapping`。
+- **参考代码**：`data_backend/matching/resolver.py`、`data_backend/matching/policy.py`、`agent/tools.py`、`agent/planner.py`、`docs/adr/0001-ambiguous-school-names-are-never-auto-resolved.md`。
 
 ## 改进措施（按性价比排序）
 

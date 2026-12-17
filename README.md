@@ -16,7 +16,7 @@
 | 30 条人工复核 | fuzzy 自动通过 10/10；复核可解 9/10；未匹配可回收 5/10；人工推翻 AI 建议 9 处 | `data_backend/school_mapping_review.csv` |
 | Agent 评测 · fallback（24 条） | 工具选择 100%、答案正确 **100%**、来源一致 100%、幻觉率 **0%**、失败恢复 100%、两次运行一致 | `agent/08_agent_eval.md`、`agent/eval/results.json` |
 | Agent 评测 · LLM（24 条，1 遍） | 工具选择 **100%**、答案正确 **100%**、来源一致 100%、幻觉率 **0%**、失败恢复 100%、不确定性 **100%**；22 llm / 2 降级 fallback；时延 avg 24.1s / p50 13.8s | `agent/08_agent_eval.md`「LLM 模式评测」、`agent/eval/results_llm.md` |
-| 测试与断言 | `pytest` 98 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
+| 测试与断言 | `pytest` 98 通过；前端 `vitest` 13 通过；映射断言 6/6 | `pytest -q`、`npm --prefix frontend/agent_chat test`、`python -m db.run_checks` |
 
 > LLM 行是 SenseNova 顺序跑完 24 条后、用当前语义断言经 `--rescore` 对同一批已保存输出重新打分的结果（不重新调用模型）；2 例（S2/O3）因 Provider 调用失败降级 fallback 并如实标注。语义断言覆盖 16 条 `llm_must_include` 同义备选与 3 条 `llm_expect_uncertainty`；严格字面口径此前曾将答案/不确定性低估为 33.3% / 79.2%。详见 `agent/08_agent_eval.md`「LLM 模式评测」。
 
@@ -65,12 +65,13 @@ python -m agent.eval.run_eval
 #   修复断言后对已保存 LLM 输出重新打分（不调用模型）：
 # python -m agent.eval.run_eval --rescore agent/eval/results_llm.json
 
-# 10) 前端依赖与构建
+# 10) 前端依赖、自动化测试与构建
 npm --prefix frontend/agent_chat ci
+npm --prefix frontend/agent_chat test
 npm --prefix frontend/agent_chat run build
 ```
 
-预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 98 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
+预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 98 passed；前端 `vitest` 13 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
 
 > 强制校验原始文件未被改动（仓库根目录执行）：`sha256sum -c data/SHA256SUMS`。
 
@@ -116,7 +117,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 | A2 学校实体匹配 | `data_backend/03_mapping.md`、`data_backend/school_mapping.csv`、`data_backend/school_mapping_review.csv`、`data_backend/matching/`（resolver、词典 `aliases_*.csv`、策略常量 `policy.py`、构建/复核/导出）、`tests/matching/` |
 | B1 Agent Demo | `agent/07_demo.md`（启动/架构/工具边界/取舍）、`agent/tools.py`（4 个只读工具）、`agent/tool_contract.md`、`agent/planner.py`（降级规划器）、`agent/llm_planner.py`（LLM 工具调用）、`agent/runner.py`（轨迹落库）、`agent/server.py`（SSE）、`agent/cli.py` |
 | B2 加分：评测 | `agent/eval/cases.json`（24 条）、`agent/eval/run_eval.py`（`--mode llm` / `--passes` / `--concurrency` / `--rescore`）、`agent/eval/results.json`、`agent/eval/results_llm.json`、`agent/eval/results_baseline.json`、`agent/08_agent_eval.md` |
-| C2 Agent 对话界面 | `frontend/agent_chat/`（Vite + React）、`frontend/C2_agent_ui.md`（协议、取舍、业务价值/风险/指标、手动走查清单） |
+| C2 Agent 对话界面 | `frontend/agent_chat/`（Vite + React；`src/*.test.*` 13 条 Vitest + React Testing Library 自动化测试）、`frontend/C2_agent_ui.md`（协议、取舍、业务价值/风险/指标、自动化测试与手动走查清单） |
 | 数据与数据库 | `data/`（原始三文件 + `SHA256SUMS`）、`db/schema.sql`、`db/seed.py`、`db/bootstrap.py`、`db/checks/{core,mapping}.sql`、`db/run_checks.py`、`docker-compose.yml` |
 | 通用 | `AI_COLLAB.md`、`README.md`、`GLOSSARY.md`、`docs/adr/0001–0003`、`.scratch/offer-agent/spec.md` |
 | 过程记录 | GitHub Issues #1–#19（`Monsteravom/chuzhi-offer-agent`，带原生 blocked-by 关系） |
@@ -145,7 +146,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 │   ├── 07_demo.md            B1 说明：启动、架构、工具边界与取舍
 │   └── tool_contract.md      工具契约
 ├── frontend/
-│   ├── agent_chat/           Vite + React 对话界面
+│   ├── agent_chat/           Vite + React 对话界面（Vitest 测试 13 条）
 │   └── C2_agent_ui.md        界面说明与走查清单
 ├── tests/                    pytest（matching + agent，共 98 个）
 ├── docs/adr/                 3 条 ADR + agent 配置

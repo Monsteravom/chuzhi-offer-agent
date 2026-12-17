@@ -85,6 +85,7 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 ```bash
 python -m db.run_checks          # 11 条数据/映射断言
 pytest -q                        # 98 个用例
+npm --prefix frontend/agent_chat test   # 前端 13 个用例（C2 界面）
 python -m agent.eval.run_eval            # fallback：24 条，每例两遍比对确定性 → results.json
 python -m agent.eval.run_eval --mode llm # LLM：需密钥，默认 1 遍 → results_llm.json（--passes 2 / --concurrency N 可选）
 ```

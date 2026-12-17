@@ -215,6 +215,7 @@
 | LLM 路径 24 条评测（最终语义断言重打分）：工具选择 100% / 答案 100% / 来源 100% / 幻觉 0% / 失败恢复 100% / 不确定性 100%；22 llm + 2 fallback；时延 avg 24.1s / p50 13.8s | `python -m agent.eval.run_eval --mode llm` → `agent/eval/results_llm.json`、`agent/eval/results_llm.md`；重打分 `--rescore` |
 | LLM 语义断言修复后重打分（同一批输出，不调模型） | `python -m agent.eval.run_eval --rescore agent/eval/results_llm.json` |
 | LLM 评测故障注入/降级/并发/语义评分/重打分的离线回归（5 条） | `pytest -q tests/agent/test_eval.py` |
+| 前端自动化测试 13 条（SSE 解析 / API 客户端 / 界面状态与轨迹） | `npm --prefix frontend/agent_chat test` |
 | 98 个测试通过 | `pytest -q` |
 | 工具超时返回 `TOOL_TIMEOUT` 可重试信封 | `pytest -q tests/agent/test_tools.py -k timeout` |
 | LLM 歧义守卫、不确定性标注与工具调用归一化（15 条 mock 回归） | `pytest -q tests/agent/test_llm.py` |

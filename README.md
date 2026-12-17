@@ -18,6 +18,8 @@
 | Agent 评测 · LLM（24 条，1 遍） | 工具选择 66.7%、答案正确 75.0%、来源一致 100%、幻觉率 **0%**、失败恢复 100%、不确定性 87.5%；22 llm / 2 降级 fallback；时延 avg 14.5s | `agent/08_agent_eval.md`「LLM 模式评测」、`agent/eval/results_llm.md` |
 | 测试与断言 | `pytest` 95 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
 
+> LLM 行是**语义断言修复后**对同一批已保存模型输出用 `--rescore` 重新打分的结果（不重新调用模型）；严格字面口径下同一批输出为答案 33.3%、不确定性 79.2%（详见 `agent/08_agent_eval.md`「LLM 模式评测」）。
+
 ---
 
 ## 快速开始（从零复现）
@@ -56,7 +58,7 @@ python -m db.run_checks
 # 8) 测试：95 个用例（自动创建/销毁独立 lab_test 库）
 pytest -q
 
-# 9) 评测：24 条用例，每例跑两遍，写出 results.json / results.md
+# 9) fallback 评测：24 条用例，每例跑两遍，写出 results.json / results.md
 python -m agent.eval.run_eval
 #    LLM 路径评测（需 .env 中 OPENAI_API_KEY；默认 1 遍，写 results_llm.json / results_llm.md）：
 # python -m agent.eval.run_eval --mode llm
@@ -157,12 +159,12 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 - **统计口径**：录取率 = `(Offer + AD无奖 + AD小奖) / (申请数 − Waiting)`，`Waiting` 单列不计入分母；`application_result` 五类枚举固定。
 - **SSE 契约**：固定事件顺序、心跳、断开取消；每次运行写 `agent_run`/`agent_step`，`done` 后前端重取 `/api/runs/{id}` 核对轨迹一致（ADR-0003）。
 - **LLM 路径**：模型只拿到系统提示、工具 schema 与封顶后的工具信封，绝不发送原始表数据；失败或 6 轮未终止则降级到 fallback 并改标 `mode`。不确定性由工具信封确定性推导（歧义/未匹配/截断/空结果 → `medium`；工具失败/未调用工具 → `high`）；模型若用歧义候选的标准名检索，守卫会拒绝并降级 fallback。
-- **确定性与可复现**：复核抽样 `seed=42`；评测每例跑两遍比对签名且 `results.json` 跨运行字节一致；`db.bootstrap`/`build` 幂等；人工裁定跨 `build_all` 重建保留。
+- **确定性与可复现**：复核抽样 `seed=42`；fallback 评测每例跑两遍比对签名且 `results.json` 跨运行字节一致；LLM 评测默认 1 遍（`--passes 2` 可测确定性），同一批保存输出可用 `--rescore` 复算分数；`db.bootstrap`/`build` 幂等；人工裁定跨 `build_all` 重建保留。
 
 ## 已知边界
 
-- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`；`run_eval` 默认评测 fallback，`--mode llm` 评测 LLM）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。歧义与不确定性已加确定性保护：系统提示要求歧义时列出候选并按原文检索；`LLMPlanner` 从工具信封推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`），若模型用候选标准名检索歧义校名则触发守卫、降级 fallback 并改标 `mode=fallback`；答案缺候选时会确定性补上歧义说明；单次模型请求 30s 超时、最多 1 次重试。24 条自动评测已支持 `--mode llm`（需 `.env` 密钥；默认 1 遍，`--passes 2` 可测确定性、`--concurrency N` 可并发；结果写 `results_llm.json` / `results_llm.md`）：首轮 SenseNova 实测工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉 0%、失败恢复 100%，22 例 llm / 2 例降级 fallback 并如实标注。语义断言（Markdown 归一化 + `llm_must_include` 同义备选 + `llm_expect_uncertainty`）修复后，用 `--rescore` 对同一批已保存输出重打分（不重新调用模型）：答案正确率 33.3% → 75.0%、不确定性标注 79.2% → 87.5%；剩余失败集中在查询口径差异、Provider 乱码/重复工具调用与 S4 漏调统计，详见 `agent/08_agent_eval.md`「LLM 模式评测」。默认演示与基准对比仍建议 fallback。
-- 评测为 24 条小样本，期望数字与当前数据快照绑定；fallback 为默认基准（每例跑两遍），`--mode llm` 单独产出 `agent/eval/results_llm.json` / `results_llm.md`（默认 1 遍，`--passes 2` 可测确定性）。两者判定规则相同，LLM 结果与失败分析见 `agent/08_agent_eval.md`。
+- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`；`run_eval` 默认评测 fallback，`--mode llm` 评测 LLM）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。歧义与不确定性已加确定性保护：系统提示要求歧义时列出候选并按原文检索；`LLMPlanner` 从工具信封推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`），若模型用候选标准名检索歧义校名则触发守卫、降级 fallback 并改标 `mode=fallback`；答案缺候选时会确定性补上歧义说明；单次模型请求 30s 超时、最多 1 次重试。24 条自动评测已支持 `--mode llm`（需 `.env` 密钥；默认 1 遍，`--passes 2` 可测确定性、`--concurrency N` 可并发、`--rescore` 可对已保存输出重打分；结果写 `results_llm.json` / `results_llm.md`）。SenseNova 实测（语义断言修复后，对同一批输出重新打分）：工具选择 66.7%、答案正确 75.0%、来源一致 100%、幻觉 0%、失败恢复 100%、不确定性标注 87.5%；22 例 llm / 2 例降级 fallback（如实标注），平均时延 14.5s（p50 10.8s，未统计 token 成本）。严格字面口径下同一批输出为答案正确 33.3%、不确定性 79.2%；语义断言修复（Markdown/大小写归一化 + 11 条用例的 `llm_must_include` 同义备选 + A3/F2 的 `llm_expect_uncertainty`）后为上述 75.0% / 87.5%。剩余答案失败 6 条（Q1/Q5 查询口径差异、S4 漏调统计、Q3/Q4/S1 乱码或失败工具步骤导致不确定性不符），工具选择失败 8 条；详见 `agent/08_agent_eval.md`「LLM 模式评测」。默认演示与基准对比仍建议 fallback。
+- 评测为 24 条小样本，期望数字与当前数据快照绑定；fallback 为默认基准（每例跑两遍），`--mode llm` 单独产出 `agent/eval/results_llm.json` / `results_llm.md`（默认 1 遍，`--passes 2` 可测确定性）。fallback 使用字面断言；LLM 额外支持语义断言（文本归一化、`llm_must_include` 同义备选、`llm_expect_uncertainty`），LLM 结果与失败分析见 `agent/08_agent_eval.md`。
 - 对话为单轮问答；不含多轮记忆、用户鉴权、SSE 断点续传。
 - `data/` 内含完整申请数据，仅在本私有仓库中保存；如需公开仓库，应先从历史中移除 `data/`，而不是只删除当前文件。
 

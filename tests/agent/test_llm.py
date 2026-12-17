@@ -263,3 +263,67 @@ def test_llm_truncated_result_marks_medium_uncertainty(db, monkeypatch):
     assert answer.mode == "llm"
     assert answer.uncertainty["level"] == "medium"
     assert "截断" in answer.uncertainty["reason"]
+
+
+def test_llm_repairs_garbled_detail_id(db, monkeypatch):
+    client = MockClient([
+        _tool_call_response(
+            "c1",
+            "get_application_detail",
+            '{"id": "708676\\n</parameter Sediment"}',
+        ),
+        _content_response("已查看 #708676 的详情。"),
+    ])
+    monkeypatch.setattr(LLMPlanner, "_default_client", lambda self: (client, "mock-model"))
+
+    answer = run_agent(db, "查看 #708676 的申请详情", mode="llm")
+
+    assert answer.mode == "llm"
+    assert [step["tool"] for step in answer.steps] == ["get_application_detail"]
+    assert answer.steps[0]["ok"] is True
+    assert answer.steps[0]["args"] == {"id": 708676}
+    assert 708676 in answer.sources
+
+
+def test_llm_repairs_corrupted_entity_type_enum(db, monkeypatch):
+    client = MockClient([
+        _tool_call_response(
+            "c1",
+            "resolve_school_name",
+            '{"raw_name": "NEU", "entity_type": " Plex"}',
+        ),
+        _content_response("NEU 对应 Northeastern University。"),
+    ])
+    monkeypatch.setattr(LLMPlanner, "_default_client", lambda self: (client, "mock-model"))
+
+    answer = run_agent(db, "NEU 是什么档位的学校？", mode="llm")
+
+    assert answer.mode == "llm"
+    assert [step["tool"] for step in answer.steps] == ["resolve_school_name"]
+    assert answer.steps[0]["ok"] is True
+    assert answer.steps[0]["args"]["entity_type"] == "applied_school"
+    assert answer.uncertainty["level"] == "low"
+
+
+def test_llm_canonicalizes_tool_name_and_skips_invalid_args(db, monkeypatch):
+    client = MockClient([
+        _tool_call_response(
+            "c1",
+            "offer孽=offer_stats",
+            '{"group_by": "school", "filters": "not-json"}',
+        ),
+        _tool_call_response(
+            "c2",
+            "offer_stats",
+            '{"group_by": "school", "filters": {"school": "CMU"}}',
+        ),
+        _content_response("统计完成。"),
+    ])
+    monkeypatch.setattr(LLMPlanner, "_default_client", lambda self: (client, "mock-model"))
+
+    answer = run_agent(db, "CMU 的录取率是多少？", mode="llm")
+
+    assert answer.mode == "llm"
+    assert [step["tool"] for step in answer.steps] == ["offer_stats"]
+    assert answer.steps[0]["ok"] is True
+    assert answer.uncertainty["level"] == "low"

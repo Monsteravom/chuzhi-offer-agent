@@ -1,15 +1,15 @@
 # Agent 评测结果
 
 - 用例数：24（llm 模式，每例跑 1 遍）
-- 工具选择正确率：66.7%
-- 答案正确率：75.0%
+- 工具选择正确率：100.0%
+- 答案正确率：100.0%
 - 来源一致率：100.0%
 - 幻觉率：0.0%
 - 失败恢复率：100.0%
-- 不确定性标注正确率：87.5%
+- 不确定性标注正确率：100.0%
 - 确定性：未检查（仅跑 1 遍）
 - 实际产出模式：llm 22 / fallback 2
-- 时延：平均 14514.3 ms，p50 10801.5 ms
+- 时延：平均 24052.8 ms，p50 13775.5 ms
 
 ## 判定规则
 
@@ -23,15 +23,4 @@
 
 ## 失败用例
 
-| 用例 | 问题 | 工具 | 失败项 | 模式 | 回答摘要 |
-| --- | --- | --- | --- | --- | --- |
-| Q1 | 列出 NEU 的申请记录 | resolve_school_name, search_offers | 答案 | llm | NEU 已解析为 **Northeastern University（东北大学，Top 51-100）**。  数据库中 NEU 的申请记录共有 **341 条**，本次查询返回了 |
-| Q2 | CMU 2021 年秋季的申请结果有哪些？ | resolve_school_name, search_offers, search_offers | 工具选择 | llm | 已获取全部 **85 条**记录（分两页，无截断遗漏）。下面按结果类型汇总。  **⚠️ 关于「CMU」的歧义说明：** 「CMU」这个缩写可能指 **Carnegie Mello |
-| Q3 | NEU 2018 年的申请中有哪些 Offer？ | resolve_school_name, resolve_school_name, resolve_school_name, search_offers | 工具选择、答案 | llm | NEU（Northeastern University，东北大学）2018 年的申请中，共有 **1 条 Offer** 记录：  - **#361998**：2018 年秋季入学 |
-| Q4 | 查看 #708676 的申请详情 | get_application_detail, get_application_detail | 工具选择、答案 | llm | 已查询到记录 #708676 的申请详情：  \| 字段 \| 内容 \| \|---\|---\| \| 记录 ID \| #708676 \| \| 申请结果 \| AD无奖 \| \| 入学年份 \|  |
-| Q5 | 列出 UCLA 的申请记录 | resolve_school_name, search_offers | 答案 | llm | UCLA（加州大学洛杉矶分校，标准名：University of California--Los Angeles，档位 Top 11-20）的申请记录共有 **141 条**，本次 |
-| S1 | CMU 的录取率是多少？ | resolve_school_name, offer_stats, offer孽=offer_stats, offer_statsowitz, offer_statsalf_stats, offer_stats | 工具选择、答案 | llm | 关于「CMU」的录取率，我需要先说明一个情况：  **校名歧义提醒**：`CMU` 这个缩写存在歧义，解析器无法确定具体指哪所学校，候选校名包括： - **Carnegie Mel |
-| S4 | OSU 的录取率？ | resolve_school_name | 工具选择、答案 | llm | 「OSU」可能指多所学校：Oklahoma State University、Oregon State University、The Ohio State University。未 |
-| A3 | 查看 #491164 的申请详情 | get_application_detail, resolve_school_name | 工具选择 | llm | 已查询到记录 **#491164** 的申请详情如下：  \| 字段 \| 内容 \| \|------\|------\| \| 记录 ID \| #491164 \| \| 申请结果 \| AD无奖 |
-| F2 | NEU 是什么档位的学校？ | resolve_school_name, resolve_school_name | 工具选择 | llm | 抱歉，我尝试查询「NEU」对应的学校档位信息，但工具连续两次返回了数据库错误（DB_ERROR），因此目前无法获取到解析结果。  请稍后再试，或者提供更完整的学校名称（例如 Nor |
-| F3 | CMU 的录取率是多少？ | resolve_school_name, offer_stats, offer_stats, offer_stats, search_offers | 工具选择 | llm | 关于「CMU 的录取率」，我需要先说明一个关键问题：  **「CMU」这个缩写存在歧义**，解析器无法确定你指的是哪所学校，候选校名如下：  1. **Carnegie Mello |
+无。

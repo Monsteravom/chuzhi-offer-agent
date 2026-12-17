@@ -16,10 +16,20 @@ Ambiguity and uncertainty are not left to the model's self-report:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from agent.planner import AgentAnswer
-from agent.tools import STATS_MAX_GROUPS, TOOLS, call_tool
+from agent.tools import (
+    FILTER_FIELDS,
+    GROUP_FIELDS,
+    RESULT_VALUES,
+    SEMESTER_VALUES,
+    STATS_MAX_GROUPS,
+    TOOL_ROW_LIMIT,
+    TOOLS,
+    call_tool,
+)
 
 MAX_TOOL_ROUNDS = 6
 MAX_TOOL_ROUNDS_EXCEEDED = "MAX_TOOL_ROUNDS_EXCEEDED"
@@ -48,7 +58,19 @@ SYSTEM_PROMPT = """你是留学申请数据的问答助手，只能通过调用�
    - 需要检索或统计时，filters.school 必须使用用户问题中的原始写法（raw_name），
      不得用候选标准名代替；
    - 不要因为按候选标准名查询得到空集就断言「没有记录」。
-7. 工具失败、结果为空或被截断时，必须如实说明。"""
+7. 工具失败、结果为空或被截断时，必须如实说明。
+8. 工具调用纪律（必须遵守）：
+   - 每次只调用一个工具，拿到工具结果后再决定下一步；不要并行发起多个工具调用。
+   - 只调用回答问题必需的最少工具（通常 1–2 步）：
+     * 问校名/档位/层次：只调用 resolve_school_name；若问题是中文校名（如「浙江大学」）或提到本科/软科，entity_type 传 "undergraduate_school"，否则传 "applied_school"。
+     * 列出或查询申请记录：resolve_school_name 后只调用一次 search_offers。
+     * 录取率/分布/统计：resolve_school_name 后只调用一次 offer_stats。
+     * 查看单条记录详情（#编号）：只调用 get_application_detail；该工具已返回双侧校名匹配结果，不要额外调用 resolve_school_name。
+     * 与留学申请数据无关：不调用任何工具。
+   - search_offers / offer_stats 的 filters.school：若 resolve_school_name 返回唯一标准名（needs_review=false 且 standard_name 非空），使用该 standard_name 过滤；若 needs_review=true（多个候选）或 unmatched，使用用户原始写法 raw_name。
+   - 不要自动翻页：search_offers 返回一页即可；若 truncated=true，在回答中说明截断并请用户决定是否继续，不要在同一次运行中再次调用 search_offers。
+   - 单次运行中每个工具最多调用一次；工具返回 ok=false 时不要重试同一工具，也不要改用其他工具替代，直接如实说明出错。
+   - 校名有歧义（needs_review=true）且用户要求检索或统计时，仍要继续用原始写法调用 search_offers/offer_stats 给出结果，不得只以向用户澄清结束。"""
 
 
 class LLMPlannerError(RuntimeError):
@@ -196,6 +218,145 @@ def _uncertainty_for(evidence: _Evidence) -> dict:
     return {"level": level, "reason": "；".join(high + medium)}
 
 
+def _canonical_tool_name(name: str) -> str:
+    """Map corrupted-but-recognizable model tool names back to a real tool."""
+    if not isinstance(name, str):
+        return str(name or "")
+    if name in TOOLS:
+        return name
+    folded = name.casefold()
+    exact = [tool for tool in TOOLS if tool.casefold() == folded]
+    if exact:
+        return exact[0]
+    contained = [tool for tool in TOOLS if tool.casefold() in folded]
+    if len(contained) == 1:
+        return contained[0]
+    return name
+
+
+def _coerce_int(value, minimum: int, maximum: int | None = None) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, float) and value.is_integer():
+        number = int(value)
+    elif isinstance(value, str):
+        match = re.match(r"^\s*(-?\d+)", value)
+        if match is None:
+            return None
+        number = int(match.group(1))
+    else:
+        return None
+    if number < minimum or (maximum is not None and number > maximum):
+        return None
+    return number
+
+
+def _normalize_filters(value) -> dict | None:
+    if value is None:
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(value, dict):
+        return None
+    cleaned: dict[str, str] = {}
+    for key, item in value.items():
+        if key not in FILTER_FIELDS:
+            return None
+        if key == "admission_year" and isinstance(item, int) and not isinstance(item, bool):
+            item = str(item)
+        if not isinstance(item, str) or not (1 <= len(item) <= 100):
+            return None
+        if key == "application_result" and item not in RESULT_VALUES:
+            return None
+        if key == "admission_semester" and item not in SEMESTER_VALUES:
+            return None
+        cleaned[key] = item
+    return cleaned
+
+
+def _normalize_tool_args(name: str, args) -> dict | None:
+    """Validate/repair model arguments before execution.
+
+    Returns None when the call is malformed and should be bounced back to the
+    model as INVALID_PARAM without counting as an executed tool step.
+    """
+    if not isinstance(args, dict):
+        return None
+
+    if name == "resolve_school_name":
+        raw_name = args.get("raw_name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            return None
+        normalized = {"raw_name": raw_name.strip()}
+        entity_type = args.get("entity_type")
+        if isinstance(entity_type, str):
+            folded = entity_type.strip().casefold()
+            if folded in ("applied_school", "undergraduate_school"):
+                normalized["entity_type"] = folded
+            elif "undergrad" in folded or "本科" in entity_type:
+                normalized["entity_type"] = "undergraduate_school"
+            else:
+                # Corrupted enum value: fall back to the tool's default.
+                normalized["entity_type"] = "applied_school"
+        elif entity_type is not None:
+            normalized["entity_type"] = "applied_school"
+        return normalized
+
+    if name == "search_offers":
+        normalized = {}
+        if "filters" in args and args.get("filters") is not None:
+            filters = _normalize_filters(args.get("filters"))
+            if filters is None:
+                return None
+            if filters:
+                normalized["filters"] = filters
+        if args.get("limit") is not None:
+            limit = _coerce_int(args.get("limit"), 1, TOOL_ROW_LIMIT)
+            if limit is None:
+                return None
+            normalized["limit"] = limit
+        if args.get("offset") is not None:
+            offset = _coerce_int(args.get("offset"), 0)
+            if offset is None:
+                return None
+            normalized["offset"] = offset
+        return normalized
+
+    if name == "offer_stats":
+        group_by = args.get("group_by")
+        if group_by not in GROUP_FIELDS:
+            return None
+        normalized = {"group_by": group_by}
+        if "filters" in args and args.get("filters") is not None:
+            filters = _normalize_filters(args.get("filters"))
+            if filters is None:
+                return None
+            if filters:
+                normalized["filters"] = filters
+        if args.get("limit") is not None:
+            limit = _coerce_int(args.get("limit"), 1, STATS_MAX_GROUPS)
+            if limit is None:
+                return None
+            normalized["limit"] = limit
+        return normalized
+
+    if name == "get_application_detail":
+        if "id" not in args:
+            return None
+        record_id = _coerce_int(args.get("id"), 1)
+        if record_id is None:
+            return None
+        return {"id": record_id}
+
+    # Unknown tool: let call_tool return UNKNOWN_TOOL (a real selection error).
+    return dict(args)
+
+
 class LLMPlanner:
     def __init__(self, client=None):
         self._client = client
@@ -297,18 +458,37 @@ class LLMPlanner:
             })
 
             for call in tool_calls:
-                name = call.function.name
+                name = _canonical_tool_name(call.function.name)
                 try:
                     args = json.loads(call.function.arguments or "{}")
                 except json.JSONDecodeError:
-                    args = {}
-                effective_args = args if isinstance(args, dict) else {}
-                emit("tool_start", {"tool": name, "args": args})
+                    args = None
+                effective_args = _normalize_tool_args(name, args) if args is not None else None
+                if effective_args is None:
+                    # Malformed model output: bounce an error back to the model
+                    # without executing or recording a tool step.
+                    result = {
+                        "ok": False,
+                        "data": None,
+                        "error_code": "INVALID_PARAM",
+                        "message": (
+                            f"invalid arguments for {name}; re-call {name} with "
+                            "valid JSON matching its schema"
+                        ),
+                        "retryable": False,
+                    }
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": call.id,
+                        "content": json.dumps(result, ensure_ascii=False, default=str),
+                    })
+                    continue
+                emit("tool_start", {"tool": name, "args": effective_args})
                 result = call_tool(conn, name, effective_args)
                 evidence.record(name, effective_args, result)
                 step = {
                     "tool": name,
-                    "args": args,
+                    "args": effective_args,
                     "ok": bool(result.get("ok")),
                     "duration_ms": None,
                     "row_count": (

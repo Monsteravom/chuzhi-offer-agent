@@ -48,4 +48,5 @@ result = call_tool(conn, "resolve_school_name", {"raw_name": "NEU"})
 - 模型只接收：系统提示（数据口径 + 行为规则）、工具 schema、**已封顶的工具返回信封**——绝不发送原始表数据。
 - 模型或 API 失败（单次模型请求 30s 超时、最多 1 次重试）→ 运行降级到 fallback，且 `agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`（如实标注谁产出了答案）。
 - LLM 路径的 `uncertainty` 不交给模型自报：`LLMPlanner` 从工具信封推导（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`）；模型若用歧义校名的候选标准名调用 `search_offers`/`offer_stats`，守卫抛出 `LLMPlannerError` 并降级到 fallback，避免“按候选名查空集就断言没有记录”。
+- LLM 工具调用保护：`LLMPlanner` 在执行前对模型给出的工具名/参数做归一化与 schema 校验（修复枚举/数字参数粘连、把可识别的乱码工具名映射回真实工具）；仍无法解析的参数以 `INVALID_PARAM` 回给模型重试，不记为已执行工具步骤。系统提示要求每次只调用一个工具、不自动翻页、不重试失败工具、解析出唯一标准名后用标准名过滤（歧义/未匹配时用原文）、详情只调用 `get_application_detail`。
 - 无密钥时 `AGENT_MODE=auto` 自动选 fallback。

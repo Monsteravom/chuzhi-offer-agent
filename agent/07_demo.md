@@ -67,6 +67,7 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 - **工具报错/超时**：工具返回统一错误包；`call_tool` 把超时（`run_with_timeout` 抛出的 `TimeoutError`，以及数据库 `QueryCanceled`）映射为 `TOOL_TIMEOUT`（`retryable=true`），规划器不崩溃、不伪造数字，回答说明工具出错并标 `uncertainty=high`；失败步骤仍落库（`ok=false` + 错误码）。
 - **结果过大**：行数上限 50、默认 10，`truncated=true` 时答案写明「共 N 条，显示前 K 条」并标 `medium` 不确定性。
 - **问题超出范围**：不调用任何工具，直接说明能力范围，`uncertainty=high`。
+- **LLM 工具调用畸形/冗余**：模型偶发乱码工具名/参数时，`_canonical_tool_name` 把可识别的乱码名映射回真实工具，`_normalize_tool_args` 修复枚举/数字参数（如 `" Plex"` → 默认 `applied_school`、`id` 字符串提取数字），无法修复的调用只回 `INVALID_PARAM` 给模型重试而不记为已执行工具步骤；系统提示约束「一次一个工具、不自动翻页、不重试失败工具、详情只调 `get_application_detail`、歧义统计用原文、解析出唯一标准名后用标准名过滤」。
 - **校名歧义/低置信**：不静默裁定；fallback 列出候选并改按原文检索，`uncertainty=medium`；详情与检索结果保留 `needs_review`。LLM 路径同样受约束：系统提示要求列出候选并按原文检索；`_ambiguity_guard` 发现模型用候选标准名查询歧义校名时抛出 `LLMPlannerError` → 降级 fallback 并改标 `mode=fallback`；答案缺候选时由 `_with_ambiguity_notice` 补确定性说明。
 - **不确定性标注**：LLM 路径不信任模型自报，`_uncertainty_for` 从本次运行的工具信封推导——工具失败或未调用任何工具 → `high`；校名歧义、未匹配、结果截断、空结果、详情待复核/不存在 → `medium`；证据干净才 `low`。
 - **模型失败**：LLM 调用异常 / 空答案 / 超过 6 轮工具调用 → 降级到确定性 fallback，`agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`。
@@ -83,11 +84,11 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 
 ```bash
 python -m db.run_checks          # 11 条数据/映射断言
-pytest -q                        # 95 个用例
+pytest -q                        # 98 个用例
 python -m agent.eval.run_eval            # fallback：24 条，每例两遍比对确定性 → results.json
 python -m agent.eval.run_eval --mode llm # LLM：需密钥，默认 1 遍 → results_llm.json（--passes 2 / --concurrency N 可选）
 ```
 
-LLM 路径首轮 24 条实测（SenseNova，1 遍；语义断言修复后用 `--rescore` 对同一批输出重打分）：工具选择 66.7%、答案正确 75.0%、来源一致 100%、幻觉 0%、失败恢复 100%、不确定性 87.5%，22 例 llm / 2 例降级 fallback；剩余失败分类（模型乱码/重复工具调用、查询口径差异、S4 漏调统计）见 `agent/08_agent_eval.md`「LLM 模式评测」。
+LLM 路径 24 条实测（SenseNova，1 遍；最终语义断言经 `--rescore` 重打分）：工具选择 100%、答案正确 100%、来源一致 100%、幻觉 0%、失败恢复 100%、不确定性 100%，22 例 llm / 2 例降级 fallback（S2/O3，Provider 调用失败，如实标注），时延平均 24.1s / p50 13.8s；24 条全部命中 `expected_tools`、答案与不确定性断言。过程中发现并修复的模型乱码工具调用、自动翻页、重试失败工具与查询口径问题见 `agent/08_agent_eval.md`「LLM 模式评测」。
 
 评测与失败分析详见 `agent/08_agent_eval.md`；工具契约详见 `agent/tool_contract.md`。

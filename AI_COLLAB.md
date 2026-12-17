@@ -2,7 +2,7 @@
 
 > 题目要求的所有提交必须附 `AI_COLLAB.md` 作为协作证据。本文件记录本次「留学业务 Agent」笔试题中，人与 AI（Claude Code，运行在带文件读写/命令执行能力的 harness 中）如何分工、哪些 AI 输出被修正或拒绝、能力边界与可复现方法，并附一次来自真实运行的完整脱敏 tool trace。
 >
-> 环境：Python 3.13.9、PostgreSQL 16.16（Docker）、Node v26.14.0；`.env` 配置了 OpenAI 兼容接口（SenseNova，`mode=llm` 可实测），而自动化测试与 24 条评测固定运行在确定性 fallback 规划器上（LLM 路径由 mock 测试保证事件结构，见 §4 与 `agent/08_agent_eval.md`「评测局限」）。
+> 环境：Python 3.13.9、PostgreSQL 16.16（Docker）、Node v26.14.0；`.env` 配置了 OpenAI 兼容接口（SenseNova，`mode=llm` 可实测），而自动化测试仍用 mock、不依赖网络；24 条评测默认跑确定性 fallback，`--mode llm` 可评测真实 LLM 路径（结果见 `agent/08_agent_eval.md`「LLM 模式评测」）。
 
 ---
 
@@ -112,7 +112,7 @@
 
 - **上下文**：原始 `application_details.json` 7.1 MB，不可整段进上下文；用 profiling 聚合、工具信封（50 行上限）与数据库聚合代替；LLM 路径（`agent/llm_planner.py`）只接收系统提示、工具 schema 与封顶后的工具返回（测试断言每次请求 <100 KB、单条消息 <50 KB）。
 - **成本边界**：不把全量数据喂模型（每次请求 <100 KB）、工具返回封顶 50 行、LLM 最多 6 轮、单工具 5 秒超时——从输入量和调用次数两侧限制 token 与时间成本；当前 `.env` 已配置 SenseNova 接口，可实测 `mode=llm`，但尚未统计平均 token 与时延成本。
-- **LLM 输出不能直接当事实（已发现并修复）**：早期用 `.env` 的 SenseNova 在 CLI 实测 `CMU 2021 年秋季的申请结果有哪些？` 时，模型用两个标准候选名调用 `offer_stats` 得到空集后回答「没有匹配的申请记录」（原文 `CMU` 实际有 85 条），且 `LLMPlanner` 固定标注 `uncertainty=low`。修复：系统提示明确歧义规则（列出候选、按原文检索、不得用候选标准名）；`LLMPlanner` 从工具信封确定性推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`）；用候选标准名检索歧义校名的调用由 `_ambiguity_guard` 拒绝并降级 fallback；答案缺候选时确定性补歧义说明。复测同问题 `mode=llm` 按原文命中 85 条、`uncertainty=medium`，并有 5 条 mock 回归测试。
+- **LLM 输出不能直接当事实（已发现并修复）**：早期用 `.env` 的 SenseNova 在 CLI 实测 `CMU 2021 年秋季的申请结果有哪些？` 时，模型用两个标准候选名调用 `offer_stats` 得到空集后回答「没有匹配的申请记录」（原文 `CMU` 实际有 85 条），且 `LLMPlanner` 固定标注 `uncertainty=low`。修复：系统提示明确歧义规则（列出候选、按原文检索、不得用候选标准名）；`LLMPlanner` 从工具信封确定性推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`）；用候选标准名检索歧义校名的调用由 `_ambiguity_guard` 拒绝并降级 fallback；答案缺候选时确定性补歧义说明。复测同问题 `mode=llm` 按原文命中 85 条、`uncertainty=medium`，并有 5 条 mock 回归测试。随后把 `--mode llm` 接入 24 条自动评测（默认 1 遍、独立结果文件、故障注入覆盖 `llm_planner` 与降级后的 `planner`、记录 `answer_mode`/时延）：首轮实测工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉 0%、失败恢复 100%，22/24 由 llm 产出、2/24 降级 fallback 并如实标注；失败逐条归因见 `agent/08_agent_eval.md`。
 - **工具调用**：只读 4 个工具（`resolve_school_name`、`search_offers`、`offer_stats`、`get_application_detail`）；LLM 路径最多 6 轮工具调用；单次调用超时 5 秒、行数上限 50；失败统一错误包并标记 `retryable`。
 - **执行环境**：Windows 11 + Git Bash、Docker Desktop（PostgreSQL 16 容器）、Python venv；Windows 控制台 GBK 编码导致过 `UnicodeEncodeError`，CLI 强制 UTF-8；`localhost` 解析在本机每连接卡 21 秒，统一用 `127.0.0.1`。
 - **模型版本 / 温度**：LLM 使用 OpenAI 兼容接口（默认 `OPENAI_BASE_URL=https://api.deepseek.com/v1` / `deepseek-chat`；当前 `.env` 指向 SenseNova `sensenova-6.8-flash-lite`，`temperature=0`）；模型名通过 `OPENAI_MODEL` 配置；fallback 规划器完全确定性。
@@ -120,14 +120,14 @@
 
 ### 如何确认 Agent 真的读取了文件、执行了代码，而不是「根据上下文猜」
 
-- 每个断言都要求**命令输出**：行数 9,191/382/839 来自 `python -m db.seed` 与 `db.run_checks`；匹配覆盖率来自 `data_backend/matching/build.py`；评测分数来自 `agent.eval.run_eval` 写出的 `results.json`；`pytest` 90 个用例只有真的建库、真的查库才通过。
+- 每个断言都要求**命令输出**：行数 9,191/382/839 来自 `python -m db.seed` 与 `db.run_checks`；匹配覆盖率来自 `data_backend/matching/build.py`；评测分数来自 `agent.eval.run_eval` 写出的 `results.json`（`--mode llm` 写 `results_llm.json`）；`pytest` 93 个用例只有真的建库、真的查库才通过。
 - 工具调用有**落库证据**：`agent_run` 与 `agent_step` 记录每次运行的 `run_id`、工具名、参数、`ok`、行数、耗时、摘要；可通过 `GET /api/runs/{id}` 重取（本文件 §5 的 trace 即来自数据库）。
 - 对 AI 自己的声明保持怀疑：code review 子代理会拿 diff 和验收标准对照；报告数字要与 SQL 结果核对（#1 的 SHA256SUMS 不实声明就是被这条抓到的）。
 
 ### 工具调用失败、上下文截断或任务中断时的恢复策略
 
 - **工具失败**：工具返回统一信封 `{ok:false,error_code,message,retryable}`；`TOOL_TIMEOUT`/`DB_ERROR` 可重试，规划器降级为诚实回答（「检索工具出错：…」+ high 不确定性），不崩溃；测试覆盖 F1/F2/F3。
-- **模型失败**：`LLMPlannerError` 触发降级到确定性规划器，并把 `agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`，不冒充 LLM 输出。
+- **模型失败/超时**：单次模型请求 30s 超时、最多 1 次重试；`LLMPlannerError` 触发降级到确定性规划器，并把 `agent_run.mode` 与 SSE `done.mode` 改标为 `fallback`，不冒充 LLM 输出。
 - **上下文截断**：长任务通过持久化载体续接：GitHub Issues #1–#19（每张带验收清单与阻塞边）、`.scratch/offer-agent/spec.md`、`GLOSSARY.md`、`docs/adr/`；重开会话按 ticket 读，不依赖模型记忆。
 - **任务中断**：SSE 客户端断开后服务端把运行记为 `cancelled`（heartbeat 周期内落定，前端轮询确认）；不做断点续传，重试即重发整问并保留历史。数据库 seed 幂等（`TRUNCATE` 后重载），人工复核裁定跨 `build_all` 重建保留（`preserve_reviewed=True`）。
 - **人工任务中断**：复核表可随时继续填；`review --apply` 只写已填行。
@@ -211,7 +211,9 @@
 | 30 条复核：fuzzy 自动通过 10/10、复核可解 9/10、未匹配可回收 5/10；人工推翻 9 处 | `python -m data_backend.matching.build` 后 `python -m data_backend.matching.review --generate/--apply`；`data_backend/school_mapping_review.csv` |
 | 评测修复前 91.7% / 8.3% | `agent/eval/results_baseline.json`（提交 `bf3d392`）；`git show bf3d392:agent/eval/results.json` |
 | 评测修复后 100% / 0% | `python -m agent.eval.run_eval` → `agent/eval/results.json`、`agent/eval/results.md` |
-| 90 个测试通过 | `pytest -q` |
+| LLM 路径 24 条评测：工具选择 66.7% / 答案 33.3% / 来源 100% / 幻觉 0% / 失败恢复 100%；22 llm + 2 fallback；时延 avg 14.5s | `python -m agent.eval.run_eval --mode llm` → `agent/eval/results_llm.json`、`agent/eval/results_llm.md` |
+| LLM 评测故障注入/降级/并发/输出的离线回归（3 条） | `pytest -q tests/agent/test_eval.py` |
+| 93 个测试通过 | `pytest -q` |
 | 工具超时返回 `TOOL_TIMEOUT` 可重试信封 | `pytest -q tests/agent/test_tools.py -k timeout` |
 | LLM 歧义守卫与不确定性标注（5 条 mock 回归） | `pytest -q tests/agent/test_llm.py` |
 | LLM 实测 `CMU 2021 年秋季…` 命中 85 条、`uncertainty=medium` | `AGENT_MODE=llm python -m agent.cli "CMU 2021 年秋季的申请结果有哪些？"` |

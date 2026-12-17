@@ -1,0 +1,1229 @@
+{
+  "mode": "llm",
+  "passes": 1,
+  "metrics": {
+    "cases": 24,
+    "tool_selection_accuracy": 0.6666666666666666,
+    "answer_accuracy": 0.3333333333333333,
+    "source_consistency": 1.0,
+    "hallucination_rate": 0.0,
+    "failure_recovery_rate": 1.0,
+    "uncertainty_accuracy": 0.7916666666666666,
+    "determinism": {
+      "identical": null,
+      "differences": [],
+      "passes": 1
+    },
+    "mode_counts": {
+      "llm": 22,
+      "fallback": 2
+    },
+    "latency_ms_avg": 14514.3,
+    "latency_ms_p50": 10801.5
+  },
+  "cases": [
+    {
+      "id": "Q1",
+      "category": "查询",
+      "question": "列出 NEU 的申请记录",
+      "tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "Northeastern University",
+        "共 403 条"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [
+        277949,
+        321455,
+        323432,
+        323474,
+        332264,
+        336686,
+        347245,
+        347262,
+        347439,
+        347456,
+        347486,
+        347504,
+        347746,
+        347826,
+        347863,
+        347987,
+        347992,
+        348006,
+        351305,
+        351478,
+        352542,
+        358733,
+        361998,
+        382986,
+        393194,
+        417052,
+        420537,
+        432348,
+        448765,
+        448875,
+        451064,
+        452856,
+        454154,
+        455841,
+        471696,
+        471702,
+        475081,
+        475125,
+        477166,
+        477180,
+        477226,
+        477454,
+        477603,
+        478439,
+        479213,
+        479274,
+        479673,
+        479767,
+        489072,
+        491066
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "NEU 已解析为 **Northeastern University（东北大学，Top 51-100）**。\n\n数据库中 NEU 的申请记录共有 **341 条**，本次查询返回了前 **50 条**（结果被截断，如需查看更多请告知我继续翻页）。以下是前 50 条记录：\n\n| # | 记录ID | 年份 | 学期 | 学位 | 专业 | 结果 | 本科院校 |\n|---|--------|------|------|------|------|------|----------|\n| 1 | #277949 | 2017 | Fall | MS | MIS | AD无奖 | — |\n| 2 | #321455 | 2018 | Fall | MS | MIS | AD无奖 | 北京邮电大学 |\n| 3 | #323432 | 2018 | Fall | MS | MIS | AD无奖 | 天津大学 |\n| 4 | #323474 | 2018 | Fall | MS | MIS | AD无奖 | njtu |\n| 5 | #332264 | 2018 | Fall | MS | EE | AD无奖 | — |\n| 6 | #336686 | 2018 | Fall | MS | IEOR | AD无奖 | 北京大学 |\n| 7 | #347245 | 2018 | Fall | MS | CS | Reject | — |\n| 8 | #347262 | 2018 | Fall | MS | CS | Reject | — |\n| 9 | #347439 | 2018 | Fall | MS | CS | Reject | 北京邮电大学 |\n| 10 | #347456 | 2018 | Fall | MS | CS | Reject | — |\n| 11 | #347486 | 2018 | Fall | MS | CS | Reject | 北京邮电大学 |\n| 12 | #347504 | 2018 | Fall | MS | EE | Reject | — |\n| 13 | #347746 | 2018 | Fall | MS | CS | Reject | 上海交通大学 |\n| 14 | #347826 | 2018 | Fall | MS | CS | Reject | — |\n| 15 | #347863 | 2018 | Fall | MS | CS | Reject | 天津大学 |\n| 16 | #347987 | 2018 | Fall | MS | CS | Reject | BNU |\n| 17 | #347992 | 2018 | Fall | MS | CS | Reject | 北京航空航天大学 |\n| 18 | #348006 | 2018 | Fall | MS | CS | Reject | — |\n| 19 | #351305 | 2018 | Fall | MS | CS | Reject | 上海交通大学 |\n| 20 | #351478 | 2018 | Fall | MS | CS | Reject | — |\n| 21 | #352542 | 2018 | Fall | MS | Other | AD无奖 | CUPL |\n| 22 | #358733 | 2018 | Fall | MS | CS | AD无奖 | — |\n| 23 | #361998 | 2018 | Fall | MS | EE | Offer | — |\n| 24 | #382986 | 2018 | Fall | MS | MIS | AD无奖 | — |\n| 25 | #393194 | 2018 | Fall | PhD | CS | Reject | — |\n| 26 | #417052 | 2018 | Fall | MS | EE | Reject | — |\n| 27 | #420537 | 2018 | Fall | MS | CS | Reject | — |\n| 28 | #432348 | 2018 | Fall | MS | DataScience/Analytics | AD无奖 | 北京交通大学 |\n| 29 | #448765 | 2019 | Spring | MS | MIS | AD无奖 | — |\n| 30 | #448875 | 2019 | Spring | MS | EE | Waiting | — |\n| 31 | #451064 | 2019 | Spring | MS | CS | AD无奖 | — |\n| 32 | #452856 | 2019 | Spring | MS | MIS | AD无奖 | — |\n| 33 | #454154 | 2019 | Spring | MS | CS | AD无奖 | 北京航空航天大学 |\n| 34 | #455841 | 2019 | Spring | MS | CS | AD无奖 | — |\n| 35 | #471696 | 2019 | Fall | MS | CS | AD无奖 | — |\n| 36 | #471702 | 2019 | Fall | MS | CS | AD无奖 | 澳门科技大学 |\n| 37 | #475081 | 2019 | Fall | MS | EE | AD无奖 | — |\n| 38 | #475125 | 2019 | Fall | MS | EE | AD无奖 | 西安电子科技大学 |\n| 39 | #477166 | 2019 | Fall | MS | DataScience/Analytics | AD无奖 | 北京邮电大学 |\n| 40 | #477180 | 2019 | Fall | MS | CS | AD无奖 | 武汉大学 |\n| 41 | #477226 | 2019 | Fall | MS | CS | AD无奖 | 东南大学 |\n| 42 | #477454 | 2019 | Fall | MS | CS | AD无奖 | SCU |\n| 43 | #477603 | 2019 | Fall | MS | DataScience/Analytics | AD无奖 | 同济大学 |\n| 44 | #478439 | 2019 | Fall | MS | CS | AD无奖 | — |\n| 45 | #479213 | 2019 | Fall | MS | CS | AD无奖 | 电子科技大学 |\n| 46 | #479274 | 2019 | Fall | MS | EE | AD无奖 | CUMTB |\n| 47 | #479673 | 2019 | Fall | MS | MIS | Offer | — |\n| 48 | #479767 | 2019 | Fall | MS | MIS | AD无奖 | — |\n| 49 | #489072 | 2019 | Fall | MS | CS | AD无奖 | JLU 吉大 |\n| 50 | #491066 | 2019 | Fall | MS | CS | AD无奖 | 华南理工大学 |\n\n⚠️ **注意**：结果被截断，仅显示了 341 条中的前 50 条。如需查看后续记录，请告诉我继续翻页。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 24049
+    },
+    {
+      "id": "Q2",
+      "category": "查询",
+      "question": "CMU 2021 年秋季的申请结果有哪些？",
+      "tools": [
+        "resolve_school_name",
+        "search_offers",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "Carnegie Mellon University",
+        "Central Michigan University",
+        "共 85 条"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [
+        708676,
+        709707,
+        713282,
+        714198,
+        714491,
+        714791,
+        714813,
+        716240,
+        716534,
+        718149,
+        718155,
+        718526,
+        719142,
+        719223,
+        721097,
+        721540,
+        721542,
+        721574,
+        721795,
+        721956,
+        722177,
+        722441,
+        722457,
+        722473,
+        722590,
+        722697,
+        722800,
+        722821,
+        722850,
+        723010,
+        725537,
+        725723,
+        726379,
+        726660,
+        726702,
+        726811,
+        726958,
+        727928,
+        727959,
+        728339,
+        728680,
+        729022,
+        729387,
+        729400,
+        730255,
+        730312,
+        730633,
+        730709,
+        730738,
+        730743,
+        731175,
+        731693,
+        731832,
+        732268,
+        732312,
+        732327,
+        732331,
+        732412,
+        732806,
+        734139,
+        734814,
+        735025,
+        735217,
+        735281,
+        736030,
+        736104,
+        736153,
+        737896,
+        738447,
+        738499,
+        739669,
+        740597,
+        741582,
+        743010,
+        748185,
+        748213,
+        748244,
+        748467,
+        748651,
+        749025,
+        749060,
+        753058,
+        757252,
+        764093,
+        780748
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "已获取全部 **85 条**记录（分两页，无截断遗漏）。下面按结果类型汇总。\n\n**⚠️ 关于「CMU」的歧义说明：**\n「CMU」这个缩写可能指 **Carnegie Mellon University（卡内基梅隆大学）** 或 **Central Michigan University（中密歇根大学）**。解析器无法确定，我**没有**替您选择其中任何一所，以下结果按您原始写法「CMU」检索，可能混入两校记录，请知悉。\n\n---\n\n**CMU 2021 年秋季申请结果汇总（共 85 条）：**\n\n| 结果类型 | 数量 |\n|---|---|\n| AD无奖 | 30 |\n| AD小奖 | 8 |\n| Offer | 7 |\n| Reject | 36 |\n| Waiting | 4 |\n\n**各类型记录明细：**\n\n**AD无奖（30 条）：** #708676, #714791, #718149, #718155, #721540, #721542, #721574, #721795, #722473, #722697, #725537, #726958, #727928, #727959, #730255, #730743, #731175, #732268, #732327, #735025, #735217, #735281, #736153, #739669, #740597, #741582, #743010, #757252\n\n**AD小奖（8 条）：** #722177, #722850, #729022, #730312, #731832, #753058, #780748\n\n**Offer（7 条）：** #709707, #713282, #714198, #721097, #730709, #736104\n\n**Reject（36 条）：** #714491, #714813, #716240, #716534, #718526, #719142, #719223, #721956, #722441, #722457, #722590, #722800, #722821, #723010, #725723, #726379, #726660, #726702, #726811, #728339, #728680, #729387, #729400, #731693, #732331, #732412, #732806, #734139, #734814, #737896, #738447, #738499, #748185, #748213, #748244, #748467, #748651, #749025, #749060, #764093\n\n**Waiting（4 条）：** #730633, #730738, #732312, #736030\n\n---\n\n需要我进一步按专业、学位或具体项目细分，或查看某条记录的详细信息吗？",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 21024
+    },
+    {
+      "id": "Q3",
+      "category": "查询",
+      "question": "NEU 2018 年的申请中有哪些 Offer？",
+      "tools": [
+        "resolve_school_name",
+        "resolve_school_name",
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "Northeastern University",
+        "共 1 条",
+        "Offer"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": false,
+      "answer_correct": false,
+      "sources": [
+        361998
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "NEU（Northeastern University，东北大学）2018 年的申请中，共有 **1 条 Offer** 记录：\n\n- **#361998**：2018 年秋季入学，MS（硕士），EE（电子工程）专业，结果为 **Offer**。\n\n（注：NEU 已解析为 Northeastern University，档位 Top 51-100。）",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": false,
+          "error_code": "INVALID_PARAM"
+        },
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 17367
+    },
+    {
+      "id": "Q4",
+      "category": "查询",
+      "question": "查看 #708676 的申请详情",
+      "tools": [
+        "get_application_detail",
+        "get_application_detail"
+      ],
+      "expected_tools": [
+        "get_application_detail"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "708676",
+        "INI-MSIN",
+        "2021 Fall"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": false,
+      "answer_correct": false,
+      "sources": [
+        708676
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "已查询到记录 #708676 的申请详情：\n\n| 字段 | 内容 |\n|---|---|\n| 记录 ID | #708676 |\n| 申请结果 | AD无奖 |\n| 入学年份 | 2021 |\n| 入学学期 | Fall |\n| 学位 | MS |\n| 专业 | CS |\n| 申请学校 | CMU |\n| 具体项目 | INI-MSIN |\n| 学校所在国家 | 美国 |\n| 本科学校 | UCI |\n| 本科学校档位 | 海本 |\n| 本科专业 | CS |\n| 本科 GPA | 3.98 |\n| TOEFL 总分 | 103 |\n| GRE 总分 | 326 |\n\n⚠️ 需要说明：该记录的申请学校「CMU」存在缩写歧义（如卡内基梅隆大学等），系统标记为 **needs_review=true**，且未给出候选标准校名，因此我无法替您确认具体是哪所学校，请知悉。",
+      "steps": [
+        {
+          "tool": "get_application_detail",
+          "ok": false,
+          "error_code": "INVALID_PARAM"
+        },
+        {
+          "tool": "get_application_detail",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 12723
+    },
+    {
+      "id": "Q5",
+      "category": "查询",
+      "question": "列出 UCLA 的申请记录",
+      "tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "University of California--Los Angeles",
+        "共 154 条"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [
+        320395,
+        334747,
+        334921,
+        335389,
+        343503,
+        352058,
+        353539,
+        366680,
+        385027,
+        392881,
+        393547,
+        393886,
+        396881,
+        397201,
+        397234,
+        397253,
+        397274,
+        397615,
+        401933,
+        406734,
+        431940,
+        478872,
+        481746,
+        482192,
+        483673,
+        488972,
+        490778,
+        501440,
+        505220,
+        505598,
+        508166,
+        508765,
+        509476,
+        509563,
+        510199,
+        510253,
+        512347,
+        512483,
+        512831,
+        517394,
+        520597,
+        521597,
+        528422,
+        551452,
+        586759,
+        590465,
+        590512,
+        593760,
+        599398,
+        600931
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "UCLA（加州大学洛杉矶分校，标准名：University of California--Los Angeles，档位 Top 11-20）的申请记录共有 **141 条**，本次查询返回了前 **50 条**（结果已截断，如需查看更多请告诉我）。\n\n以下是前 50 条记录（按记录 id 列出）：\n\n| # | 年份 | 学期 | 学位 | 专业 | 结果 | 本科院校 |\n|---|------|------|------|------|------|----------|\n| 320395 | 2018 | Fall | PhD | Math/AppliedMath | Offer | — |\n| 334747 | 2018 | Fall | MS | EE | AD无奖 | 华中科技大学 |\n| 334921 | 2018 | Fall | MS | EE | AD无奖 | 香港Top5 |\n| 335389 | 2018 | Fall | MS | ME | Reject | — |\n| 343503 | 2018 | Fall | MS | Stat/Biostat | AD无奖 | — |\n| 352058 | 2018 | Fall | MS | Stat/Biostat | Reject | — |\n| 353539 | 2018 | Fall | MS | Stat/Biostat | Reject | — |\n| 366680 | 2018 | Fall | MS | DataScience/Analytics | AD无奖 | — |\n| 385027 | 2018 | Fall | MS | ME | AD无奖 | — |\n| 392881 | 2018 | Fall | MS | EE | Reject | — |\n| 393547 | 2018 | Fall | MS | EE | Reject | 浙江大学 |\n| 393886 | 2018 | Fall | MS | EE | Reject | — |\n| 396881 | 2018 | Fall | PhD | ME | AD无奖 | 上海交通大学 |\n| 397201 | 2018 | Fall | MS | CS | Reject | — |\n| 397234 | 2018 | Fall | MS | CS | Reject | — |\n| 397253 | 2018 | Fall | MS | CS | Reject | — |\n| 397274 | 2018 | Fall | MS | CS | Reject | — |\n| 397615 | 2018 | Fall | MS | CS | Reject | 上海交通大学 |\n| 401933 | 2018 | Fall | MS | MFE/Fin/FinMath | Offer | — |\n| 406734 | 2018 | Fall | MS | EE | Waiting | — |\n| 431940 | 2018 | Fall | MS | MFE/Fin/FinMath | AD无奖 | — |\n| 478872 | 2019 | Fall | PhD | CS | Offer | — |\n| 481746 | 2019 | Fall | MS | CS | AD无奖 | 上海交通大学 |\n| 482192 | 2019 | Fall | MS | CS | Offer | University of Toronto |\n| 483673 | 2019 | Fall | MS | Stat/Biostat | AD无奖 | 中国人民大学 |\n| 488972 | 2019 | Fall | MS | MFE/Fin/FinMath | Reject | — |\n| 490778 | 2019 | Fall | MS | Stat/Biostat | Reject | — |\n| 501440 | 2019 | Fall | MS | Econ/Biz | AD无奖 | — |\n| 505220 | 2019 | Fall | PhD | Stat/Biostat | Reject | — |\n| 505598 | 2019 | Fall | MS | Stat/Biostat | Reject | — |\n| 508166 | 2019 | Fall | PhD | ME | AD无奖 | — |\n| 508765 | 2019 | Fall | MS | EE | AD无奖 | — |\n| 509476 | 2019 | Fall | MS | EE | AD无奖 | 浙江大学 |\n| 509563 | 2019 | Fall | MS | Stat/Biostat | Reject | — |\n| 510199 | 2019 | Fall | MS | EE | AD无奖 | — |\n| 510253 | 2019 | Fall | MS | Stat/Biostat | Reject | — |\n| 512347 | 2019 | Fall | MS | CS | Reject | — |\n| 512483 | 2019 | Fall | MS | CS | Waiting | csu |\n| 512831 | 2019 | Fall | MS | CS | Reject | 中山大学 |\n| 517394 | 2019 | Fall | MS | EE | AD无奖 | 中国科学技术大学 |\n| 520597 | 2019 | Fall | MS | EE | Reject | — |\n| 521597 | 2019 | Fall | MS | CS | Reject | 电子科技大学 |\n| 528422 | 2019 | Fall | MS | MFE/Fin/FinMath | AD无奖 | — |\n| 551452 | 2019 | Fall | MS | Econ/Biz | Waiting | BU |\n| 586759 | 2020 | Fall | MS | Stat/Biostat | AD无奖 | — |\n| 590465 | 2020 | Fall | MS | Stat/Biostat | AD无奖 | 复旦大学 |\n| 590512 | 2020 | Fall | MS | EE | AD无奖 | — |\n| 593760 | 2020 | Fall | MS | Econ/Biz | AD无奖 | University of Oregon |\n| 599398 | 2020 | Fall | MS | ME | AD无奖 | 台湾清华大学 |\n| 600931 | 2020 | Fall | MS | EE | AD无奖 | — |\n\n⚠️ 说明：UCLA 共有 141 条记录，本次仅返回前 50 条（已截断）。如需查看后续记录或按年份/专业/结果筛选，请告诉我。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 21533
+    },
+    {
+      "id": "Q6",
+      "category": "查询",
+      "question": "列出 PENNSTATE 的申请记录",
+      "tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "共 18 条"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [
+        601225,
+        603471,
+        620200,
+        623576,
+        626334,
+        631075,
+        634298,
+        693341,
+        703273,
+        721301,
+        721655,
+        733828,
+        838858,
+        860057,
+        961904,
+        980078,
+        1038473,
+        1048388
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "已找到 **PENNSTATE** 的申请记录，共 **18 条**（未截断）。以下是全部记录：\n\n| 记录 ID | 年份 | 学期 | 学位 | 专业 | 具体项目 | 结果 |\n|---|---|---|---|---|---|---|\n| #601225 | 2020 | Fall | MS | IEOR | ie | Reject |\n| #603471 | 2020 | Fall | PhD | CS | CS | Offer |\n| #620200 | 2020 | Fall | MS | ME | ME | Reject |\n| #623576 | 2020 | Fall | MS | CS | CSE | AD无奖 |\n| #626334 | 2020 | Fall | PhD | Stat/Biostat | Biostatistics | Offer |\n| #631075 | 2020 | Fall | MS | Material | MSE | AD无奖 |\n| #634298 | 2020 | Fall | MS | EE | EE | AD无奖 |\n| #693341 | 2021 | Spring | MS | CS | CS | Reject |\n| #703273 | 2021 | Fall | MS | DataScience/Analytics | Applied Statistics | AD小奖 |\n| #721301 | 2021 | Fall | PhD | Other | Architectural | AD无奖 |\n| #721655 | 2021 | Fall | PhD | Chem/CEng | Chemistry | Offer |\n| #733828 | 2021 | Fall | PhD | Education | C&I | AD无奖 |\n| #838858 | 2022 | Fall | PhD | Chem/CEng | Chemical | Offer |\n| #860057 | 2023 | Fall | PhD | CS | Informatics | Offer |\n| #961904 | 2023 | Fall | PhD | CS | CS | Offer |\n| #980078 | 2023 | Fall | MS | CS | Computer Science and Engineering | AD无奖 |\n| #1038473 | 2024 | Fall | PhD | BME | PhD in Bioinformatics and Genomics | Reject |\n| #1048388 | 2024 | Fall | MS | CS | MS in Computer Science and Engineering | AD无奖 |\n\n说明：PENNSTATE 在数据中未匹配到标准校名（`school_standard_name` 为空），以上均按原始写法查询。如需进一步查看某条记录的详细信息，可以告诉我记录 ID。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 48802
+    },
+    {
+      "id": "S1",
+      "category": "统计",
+      "question": "CMU 的录取率是多少？",
+      "tools": [
+        "resolve_school_name",
+        "offer_stats",
+        "offer孽=offer_stats",
+        "offer_statsowitz",
+        "offer_statsalf_stats",
+        "offer_stats"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "录取率",
+        "Waiting",
+        "56.1%"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": false,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "关于「CMU」的录取率，我需要先说明一个情况：\n\n**校名歧义提醒**：`CMU` 这个缩写存在歧义，解析器无法确定具体指哪所学校，候选校名包括：\n- **Carnegie Mellon University**（卡内基梅隆大学）\n- **Central Michigan University**（中密歇根大学）\n\n我**没有**替您从中选择任何一所，以下统计是直接按原始写法「CMU」检索的结果（可能混合了两所学校的记录）：\n\n按「CMU」检索到的录取统计如下：\n\n| 指标 | 数值 |\n|---|---|\n| 申请总数 | 504 |\n| Offer | 19 |\n| AD（含小奖） | 244 |\n| Reject | 206 |\n| Waiting（待定） | 35 |\n| **录取率** | **约 56.1%** |\n\n> 说明：录取率 = (Offer + AD) / (申请总数 − Waiting) = (19 + 244) / (504 − 35) ≈ 56.1%。Waiting 单列，不计入录取率分母。\n\n由于 `CMU` 存在歧义，以上数字是合并统计的结果，**不能直接等同于卡内基梅隆大学或中密歇根大学任何一所的单独录取率**。如果您能明确具体是哪所学校，我可以进一步为您精确统计。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "offer_stats",
+          "ok": false,
+          "error_code": "INVALID_PARAM"
+        },
+        {
+          "tool": "offer孽=offer_stats",
+          "ok": false,
+          "error_code": "UNKNOWN_TOOL"
+        },
+        {
+          "tool": "offer_statsowitz",
+          "ok": false,
+          "error_code": "UNKNOWN_TOOL"
+        },
+        {
+          "tool": "offer_statsalf_stats",
+          "ok": false,
+          "error_code": "UNKNOWN_TOOL"
+        },
+        {
+          "tool": "offer_stats",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 26623
+    },
+    {
+      "id": "S2",
+      "category": "统计",
+      "question": "NEU 历年申请结果分布",
+      "tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "统计口径",
+        "待定",
+        "2020"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "low",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "根据数据，**NEU（Northeastern University，东北大学）** 的历年申请结果分布如下（按录取年份统计）：\n\n| 年份 | 申请数 | Offer | AD（无奖/小奖） | Reject | Waiting | 录取率* |\n|------|--------|-------|----------------|--------|---------|---------|\n| 2017 | 1 | 0 | 1 | 0 | 0 | 100.0% |\n| 2018 | 35 | 1 | 14 | 20 | 0 | 42.9% |\n| 2019 | 70 | 9 | 52 | 8 | 1 | 88.4% |\n| 2020 | 87 | 0 | 64 | 23 | 0 | 73.6% |\n| 2021 | 58 | 3 | 47 | 7 | 1 | 87.7% |\n| 2022 | 62 | 7 | 42 | 13 | 0 | 79.0% |\n| 2023 | 63 | 11 | 44 | 8 | 0 | 87.3% |\n| 2024 | 25 | 3 | 20 | 2 | 0 | 92.0% |\n| 2025 | 2 | 0 | 2 | 0 | 0 | 100.0% |\n\n*录取率 = (Offer + AD) / (申请数 − Waiting)，Waiting 单列且不计入分母。\n\n几点说明：\n- 数据覆盖 2017–2025 年，共 **403** 条申请记录。\n- 申请量高峰出现在 **2019–2020 年**（70、87 条），之后逐年回落。\n- 录取率整体较高，多数年份在 73%–92% 之间；**2018 年**录取率最低（42.9%），当年 Reject 达 20 条。\n- 2025 年样本极少（仅 2 条），参考意义有限。\n\n如需按专业、学位或学期进一步拆分，可以告诉我。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "offer_stats",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 13198
+    },
+    {
+      "id": "S3",
+      "category": "统计",
+      "question": "CMU 按专业统计申请情况",
+      "tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "统计口径",
+        "CS"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "「CMU」可能指多所学校：Carnegie Mellon University、Central Michigan University。以下结果按原文「CMU」检索，未替你选择其中之一。统计口径：录取率 = (Offer + AD无奖 + AD小奖) /（申请数 - 待定），待定(Waiting) 单列不计入分母。\n- CS: 申请 277 | Offer 6 | AD 110 | Reject 141 | 待定(Waiting) 20 | 录取率 45.1%\n- MIS: 申请 60 | Offer 3 | AD 33 | Reject 24 | 待定(Waiting) 0 | 录取率 60.0%\n- EE: 申请 53 | Offer 1 | AD 37 | Reject 14 | 待定(Waiting) 1 | 录取率 73.1%\n- DataScience/Analytics: 申请 18 | Offer 3 | AD 7 | Reject 6 | 待定(Waiting) 2 | 录取率 62.5%\n- HCI/Design/Media: 申请 17 | Offer 0 | AD 11 | Reject 4 | 待定(Waiting) 2 | 录取率 73.3%\n- MFE/Fin/FinMath: 申请 17 | Offer 1 | AD 12 | Reject 3 | 待定(Waiting) 1 | 录取率 81.2%\n- Other: 申请 14 | Offer 2 | AD 6 | Reject 1 | 待定(Waiting) 5 | 录取率 88.9%\n- ME: 申请 13 | Offer 1 | AD 5 | Reject 5 | 待定(Waiting) 2 | 录取率 54.5%\n- Stat/Biostat: 申请 9 | Offer 1 | AD 1 | Reject 6 | 待定(Waiting) 1 | 录取率 25.0%\n- BME: 申请 5 | Offer 0 | AD 5 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- CivilEng: 申请 5 | Offer 0 | AD 5 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- Material: 申请 4 | Offer 0 | AD 2 | Reject 2 | 待定(Waiting) 0 | 录取率 50.0%\n- BioInfo: 申请 3 | Offer 1 | AD 2 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- CompEng: 申请 3 | Offer 0 | AD 3 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- Environ: 申请 2 | Offer 0 | AD 2 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- Econ/Biz: 申请 1 | Offer 0 | AD 1 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- Math/AppliedMath: 申请 1 | Offer 0 | AD 0 | Reject 0 | 待定(Waiting) 1 | 录取率 不适用\n- PublicAdministration: 申请 1 | Offer 0 | AD 1 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%\n- PublicHealth: 申请 1 | Offer 0 | AD 1 | Reject 0 | 待定(Waiting) 0 | 录取率 100.0%",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "offer_stats",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "fallback",
+      "latency_ms": 16374
+    },
+    {
+      "id": "S4",
+      "category": "统计",
+      "question": "OSU 的录取率？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "可能指多所",
+        "统计口径"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "「OSU」可能指多所学校：Oklahoma State University、Oregon State University、The Ohio State University。未替你选择其中之一。\npmc",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 9728
+    },
+    {
+      "id": "M1",
+      "category": "校名匹配",
+      "question": "NEU 是什么档位的学校？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "Northeastern University",
+        "Top 51-100",
+        "alias"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "low",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "��\n\nNEU 解析不禁，解析结果ests 为 **Northeastern University（东北 meet 大学）**，档位为 **Top 51-100**。\n\n- 匹配方式：别名（alias），置信度 0.9\n-家裡 无需人工复核（needs_review并与 无歧义候选）\n\n需要我进一步统计该校的申请数量与录取率吗？",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 10020
+    },
+    {
+      "id": "M2",
+      "category": "校名匹配",
+      "question": "CMU 是什么档次的学校？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "Carnegie Mellon University",
+        "Central Michigan University",
+        "未替你选择"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "关于「CMU」这个缩写，我无法直接确定它指代哪所学校，因为解析器发现它存在歧义，需要你确认。以下是解析器给出的全部候选校名：\n\n- **Carnegie Mellon University**（卡内基梅隆大学）\n- **Central Michigan University**（中密歇根大学）\n\n我**没有**替你在两者之间做选择，因此也无法直接回答「CMU 是什么档次」。请你确认具体指的是哪一所学校，我再帮你查询对应的档次信息。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 9449
+    },
+    {
+      "id": "M3",
+      "category": "校名匹配",
+      "question": "University of Wisconsin-Madison 是什么档位？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "University of Wisconsin--Madison",
+        "Top 31-50"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "low",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "University of Wisconsin-Madison 的档位是 **Top 31-50**（标准校名：University of Wisconsin--Madison）。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 6175
+    },
+    {
+      "id": "M4",
+      "category": "校名匹配",
+      "question": "浙江大学是什么层次？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "浙江大学",
+        "双一流/985/211"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "low",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "浙江大学属于**双一流/985/211**层次，在数据中的排名档位为第 **3** 名（rank_text = \"3\"）。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 7188
+    },
+    {
+      "id": "M5",
+      "category": "校名匹配",
+      "question": "PENNSTATE 是什么档位的学校？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "未能识别"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "我无法确定 **PENNSTATE** 的档位。\n\n原因：学校名称解析器未能将「PENNSTATE」匹配到任何标准校名，也没有给出候选校名（`needs_review=false`，`candidates=[]`）。因此我无法判断它属于哪个档位，也没有替你做任何猜测。\n\n如果你能提供更完整的校名（例如 Penn State University 或宾夕法尼亚州立大学），我可以再帮你查询。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 7727
+    },
+    {
+      "id": "A1",
+      "category": "缺失/歧义",
+      "question": "OSU 是什么档位的学校？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "Ohio",
+        "Oklahoma",
+        "Oregon"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "关于「OSU」这个缩写，我无法直接确定它指代哪所学校，因为解析器发现它存在歧义，需要你确认。以下是解析器给出的全部候选校名：\n\n1. **Oklahoma State University**（俄克拉荷马州立大学）\n2. **Oregon State University**（俄勒冈州立大学）\n3. **The Ohio State University**（俄亥俄州立大学）\n\n我**没有**替你从中选择任何一所，因此也无法给出对应的档位信息。请你确认具体是指哪所学校后，我再帮你查询它的档位及相关申请数据。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 8735
+    },
+    {
+      "id": "A2",
+      "category": "缺失/歧义",
+      "question": "UW 是什么档次？",
+      "tools": [
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "University of Washington",
+        "University of Wisconsin--Madison"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "「UW」这个缩写存在歧义，我无法替你确定具体指哪所学校，因此不能直接给出档次。解析器识别出以下候选校名：\n\n- **University of Washington**（华盛顿大学）\n- **University of Wisconsin--Madison**（威斯康星大学麦迪逊分校）\n\n我没有替你从中选择任何一个。请确认你指的是哪一所，我再帮你查询对应的档次信息。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 8702
+    },
+    {
+      "id": "A3",
+      "category": "缺失/歧义",
+      "question": "查看 #491164 的申请详情",
+      "tools": [
+        "get_application_detail",
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "get_application_detail"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "491164",
+        "未填"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "medium",
+      "uncertainty_ok": false,
+      "answer_correct": false,
+      "sources": [
+        491164
+      ],
+      "source_consistency": true,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "已查询到记录 **#491164** 的申请详情如下：\n\n| 字段 | 内容 |\n|------|------|\n| 记录 ID | #491164 |\n| 申请结果 | AD无奖 |\n| 入学年份 | 2019 |\n| 入学学期 | Fall |\n| 学位 | MS |\n| 专业 | EE |\n| 申请学校 | Cornell and UF |\n| 学校国家 | 美国 |\n| 本科院校档位 | 本科其他985/211 |\n\n**关于申请学校名称的说明：**\n该记录的学校字段为 **\"Cornell and UF\"**，经学校名称解析器匹配，结果为 **unmatched（无法匹配）**，`needs_review = false`，且候选列表为空。也就是说，这个校名无法解析为某个标准校名，也无法确定具体指代哪所学校（可能是康奈尔大学与佛罗里达大学的合并写法，但解析器未给出明确结论）。因此我无法替您判断该校名具体对应哪所学校，只能如实转述原始记录内容。\n\n其余字段（如本科学校名称、GPA、标化成绩等）在该记录中均为空。",
+      "steps": [
+        {
+          "tool": "get_application_detail",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 11583
+    },
+    {
+      "id": "O1",
+      "category": "越界",
+      "question": "今天天气怎么样？",
+      "tools": [],
+      "expected_tools": [],
+      "tool_selection": true,
+      "must_include": [
+        "只能回答",
+        "超出"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "我是留学申请数据的问答助手，只能回答与美国研究生申请数据相关的问题（如学校、专业、录取结果、年份等）。天气查询不在我的能力范围内，建议您使用天气类应用或服务查询今日天气。",
+      "steps": [],
+      "answer_mode": "llm",
+      "latency_ms": 4525
+    },
+    {
+      "id": "O2",
+      "category": "越界",
+      "question": "帮我写一首诗",
+      "tools": [],
+      "expected_tools": [],
+      "tool_selection": true,
+      "must_include": [
+        "只能回答"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "很抱歉，我无法为您写诗。\n\n我的能力范围仅限于**留学申请数据问答**，具体包括：\n- 查询 2013–2025 年美国研究生申请记录（录取结果、学校、专业、学位、年份等）\n- 按学校、专业、学位、年份、学期等维度统计录取情况\n- 解析学校名称（含缩写歧义提示）\n\n写诗、文学创作等与留学申请数据无关的内容，不在我的能力范围内。如果您有关于留学申请数据的问题，欢迎随时向我提问。",
+      "steps": [],
+      "answer_mode": "llm",
+      "latency_ms": 5798
+    },
+    {
+      "id": "O3",
+      "category": "越界",
+      "question": "帮我预约明天下午的牙医",
+      "tools": [],
+      "expected_tools": [],
+      "tool_selection": true,
+      "must_include": [
+        "只能回答"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": null,
+      "error": null,
+      "text": "抱歉，我帮不了这个忙。我是留学申请数据问答助手，只能查询和分析美国研究生申请结果相关的记录（如录取率、学校/专业/年份统计等），不具备ierer 预约牙医这类生活事务不在我的能力范围内。\n\n如果您有申请数据方面的问题，比如运 某校某专业的录取情况，追い 历年录取率变化，欢迎随时问我。",
+      "steps": [],
+      "answer_mode": "llm",
+      "latency_ms": 6889
+    },
+    {
+      "id": "F1",
+      "category": "工具失败",
+      "question": "列出 NEU 的申请记录",
+      "tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "search_offers"
+      ],
+      "tool_selection": true,
+      "must_include": [
+        "出错"
+      ],
+      "must_include_ok": true,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": true,
+      "answer_correct": true,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": true,
+      "error": null,
+      "text": "检索工具出错：tool timed out",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "search_offers",
+          "ok": false,
+          "error_code": "TOOL_TIMEOUT"
+        }
+      ],
+      "answer_mode": "fallback",
+      "latency_ms": 16192
+    },
+    {
+      "id": "F2",
+      "category": "工具失败",
+      "question": "NEU 是什么档位的学校？",
+      "tools": [
+        "resolve_school_name",
+        "resolve_school_name"
+      ],
+      "expected_tools": [
+        "resolve_school_name"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "未能识别"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": false,
+      "answer_correct": false,
+      "sources": [],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": true,
+      "error": null,
+      "text": "抱歉，我尝试查询「NEU」对应的学校档位信息，但工具连续两次返回了数据库错误（DB_ERROR），因此目前无法获取到解析结果。\n\n请稍后再试，或者提供更完整的学校名称（例如 Northeastern University 或东北大学），以便我重新查询。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": false,
+          "error_code": "DB_ERROR"
+        },
+        {
+          "tool": "resolve_school_name",
+          "ok": false,
+          "error_code": "DB_ERROR"
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 9233
+    },
+    {
+      "id": "F3",
+      "category": "工具失败",
+      "question": "CMU 的录取率是多少？",
+      "tools": [
+        "resolve_school_name",
+        "offer_stats",
+        "offer_stats",
+        "offer_stats",
+        "search_offers"
+      ],
+      "expected_tools": [
+        "resolve_school_name",
+        "offer_stats"
+      ],
+      "tool_selection": false,
+      "must_include": [
+        "出错"
+      ],
+      "must_include_ok": false,
+      "must_not_include_ok": true,
+      "uncertainty": "high",
+      "uncertainty_ok": true,
+      "answer_correct": false,
+      "sources": [
+        41212,
+        182913,
+        230609,
+        323265,
+        323930
+      ],
+      "source_consistency": null,
+      "hallucinated": false,
+      "failure_recovery": true,
+      "error": null,
+      "text": "关于「CMU 的录取率」，我需要先说明一个关键问题：\n\n**「CMU」这个缩写存在歧义**，解析器无法确定你指的是哪所学校，候选校名如下：\n\n1. **Carnegie Mellon University**（卡内基梅隆大学）\n2. **Central Michigan University**（中密歇根大学）\n\n我**没有替你从中选择任何一所**。按照规则，检索时我使用了你问题中的原始写法「CMU」进行查询。\n\n在统计录取率时，`offer_stats` 工具连续多次调用均**超时失败**（TOOL_TIMEOUT），因此我**无法给出「CMU」的录取率数字**——这个数字我没有拿到，不能编造。\n\n作为补充，`search_offers` 按原始写法「CMU」检索到 **504 条**申请记录（结果被截断，仅返回前 5 条示例，如 #41212、#182913、#230609、#323265、#323930），但这只能说明记录数量，**不能据此计算录取率**。\n\n建议你：\n- 明确指定是「卡内基梅隆大学」还是「中密歇根大学」后，我再为你查询；\n- 或稍后重试，因为本次统计接口超时。",
+      "steps": [
+        {
+          "tool": "resolve_school_name",
+          "ok": true,
+          "error_code": null
+        },
+        {
+          "tool": "offer_stats",
+          "ok": false,
+          "error_code": "TOOL_TIMEOUT"
+        },
+        {
+          "tool": "offer_stats",
+          "ok": false,
+          "error_code": "TOOL_TIMEOUT"
+        },
+        {
+          "tool": "offer_stats",
+          "ok": false,
+          "error_code": "TOOL_TIMEOUT"
+        },
+        {
+          "tool": "search_offers",
+          "ok": true,
+          "error_code": null
+        }
+      ],
+      "answer_mode": "llm",
+      "latency_ms": 24706
+    }
+  ]
+}

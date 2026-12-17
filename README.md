@@ -14,8 +14,9 @@
 | 原始数据 | 9,191 申请记录 / 382 申请学校参考 / 839 软科院校 | `python -m db.bootstrap` |
 | 匹配覆盖（记录级） | 申请学校 **71.9%**；本科院校 **65.4%** | `data_backend/03_mapping.md` |
 | 30 条人工复核 | fuzzy 自动通过 10/10；复核可解 9/10；未匹配可回收 5/10；人工推翻 AI 建议 9 处 | `data_backend/school_mapping_review.csv` |
-| Agent 评测（24 条） | 工具选择 100%、答案正确 **100%**、来源一致 100%、幻觉率 **0%**、失败恢复 100%、两次运行一致 | `agent/08_agent_eval.md`、`agent/eval/results.json` |
-| 测试与断言 | `pytest` 90 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
+| Agent 评测 · fallback（24 条） | 工具选择 100%、答案正确 **100%**、来源一致 100%、幻觉率 **0%**、失败恢复 100%、两次运行一致 | `agent/08_agent_eval.md`、`agent/eval/results.json` |
+| Agent 评测 · LLM（24 条，1 遍） | 工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉率 **0%**、失败恢复 100%、不确定性 79.2%；22 llm / 2 降级 fallback；时延 avg 14.5s | `agent/08_agent_eval.md`「LLM 模式评测」、`agent/eval/results_llm.md` |
+| 测试与断言 | `pytest` 93 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
 
 ---
 
@@ -52,18 +53,20 @@ python -m data_backend.matching.build
 # 7) 断言：核心 5 条 + 映射 6 条
 python -m db.run_checks
 
-# 8) 测试：90 个用例（自动创建/销毁独立 lab_test 库）
+# 8) 测试：93 个用例（自动创建/销毁独立 lab_test 库）
 pytest -q
 
 # 9) 评测：24 条用例，每例跑两遍，写出 results.json / results.md
 python -m agent.eval.run_eval
+#    LLM 路径评测（需 .env 中 OPENAI_API_KEY；默认 1 遍，写 results_llm.json / results_llm.md）：
+# python -m agent.eval.run_eval --mode llm
 
 # 10) 前端依赖与构建
 npm --prefix frontend/agent_chat ci
 npm --prefix frontend/agent_chat run build
 ```
 
-预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 90 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
+预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 93 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
 
 > 强制校验原始文件未被改动（仓库根目录执行）：`sha256sum -c data/SHA256SUMS`。
 
@@ -108,7 +111,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 |---|---|
 | A2 学校实体匹配 | `data_backend/03_mapping.md`、`data_backend/school_mapping.csv`、`data_backend/school_mapping_review.csv`、`data_backend/matching/`（resolver、词典 `aliases_*.csv`、策略常量 `policy.py`、构建/复核/导出）、`tests/matching/` |
 | B1 Agent Demo | `agent/07_demo.md`（启动/架构/工具边界/取舍）、`agent/tools.py`（4 个只读工具）、`agent/tool_contract.md`、`agent/planner.py`（降级规划器）、`agent/llm_planner.py`（LLM 工具调用）、`agent/runner.py`（轨迹落库）、`agent/server.py`（SSE）、`agent/cli.py` |
-| B2 加分：评测 | `agent/eval/cases.json`（24 条）、`agent/eval/run_eval.py`、`agent/eval/results.json`、`agent/eval/results_baseline.json`、`agent/08_agent_eval.md` |
+| B2 加分：评测 | `agent/eval/cases.json`（24 条）、`agent/eval/run_eval.py`（`--mode llm` / `--passes` / `--concurrency`）、`agent/eval/results.json`、`agent/eval/results_llm.json`、`agent/eval/results_baseline.json`、`agent/08_agent_eval.md` |
 | C2 Agent 对话界面 | `frontend/agent_chat/`（Vite + React）、`frontend/C2_agent_ui.md`（协议、取舍、业务价值/风险/指标、手动走查清单） |
 | 数据与数据库 | `data/`（原始三文件 + `SHA256SUMS`）、`db/schema.sql`、`db/seed.py`、`db/bootstrap.py`、`db/checks/{core,mapping}.sql`、`db/run_checks.py`、`docker-compose.yml` |
 | 通用 | `AI_COLLAB.md`、`README.md`、`GLOSSARY.md`、`docs/adr/0001–0003`、`.scratch/offer-agent/spec.md` |
@@ -133,14 +136,14 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 │   ├── runner.py             运行与步骤落库
 │   ├── server.py             SSE / runs / records / health
 │   ├── cli.py                命令行入口
-│   ├── eval/                 24 条评测用例、评分脚本与结果
+│   ├── eval/                 24 条评测用例、评分脚本与结果（results*.json/md）
 │   ├── 08_agent_eval.md      评测与失败分析报告
 │   ├── 07_demo.md            B1 说明：启动、架构、工具边界与取舍
 │   └── tool_contract.md      工具契约
 ├── frontend/
 │   ├── agent_chat/           Vite + React 对话界面
 │   └── C2_agent_ui.md        界面说明与走查清单
-├── tests/                    pytest（matching + agent，共 90 个）
+├── tests/                    pytest（matching + agent，共 93 个）
 ├── docs/adr/                 3 条 ADR + agent 配置
 └── .scratch/offer-agent/     spec、ticket 草稿、GitHub Issue 映射
 ```
@@ -156,8 +159,8 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 
 ## 已知边界
 
-- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`，`agent.eval.run_eval` 固定以 fallback 模式评测）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。歧义与不确定性已加确定性保护：系统提示要求歧义时列出候选并按原文检索；`LLMPlanner` 从工具信封推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`），若模型用候选标准名检索歧义校名则触发守卫、降级 fallback 并改标 `mode=fallback`；答案缺候选时会确定性补上歧义说明。实测 `CMU 2021 年秋季的申请结果有哪些？` 现按原文命中 85 条、`uncertainty=medium`（`mode=llm`）。LLM 路径仍未进入 24 条自动评测（见 `agent/08_agent_eval.md`「评测局限」）。
-- 评测只覆盖 fallback 模式、24 条小样本，期望数字与当前数据快照绑定（详见 `agent/08_agent_eval.md` 的「评测局限」）。
+- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`；`run_eval` 默认评测 fallback，`--mode llm` 评测 LLM）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。歧义与不确定性已加确定性保护：系统提示要求歧义时列出候选并按原文检索；`LLMPlanner` 从工具信封推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`），若模型用候选标准名检索歧义校名则触发守卫、降级 fallback 并改标 `mode=fallback`；答案缺候选时会确定性补上歧义说明；单次模型请求 30s 超时、最多 1 次重试。24 条自动评测已支持 `--mode llm`（需 `.env` 密钥；默认 1 遍，`--passes 2` 可测确定性、`--concurrency N` 可并发；结果写 `results_llm.json` / `results_llm.md`）：首轮 SenseNova 实测工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉 0%、失败恢复 100%，22 例 llm / 2 例降级 fallback 并如实标注。答案正确率偏低部分来自严格字面断言/Markdown 格式和 Provider 乱码工具调用，已在 `agent/08_agent_eval.md`「LLM 模式评测」逐条归因；默认演示与基准对比仍建议 fallback。
+- 评测为 24 条小样本，期望数字与当前数据快照绑定；fallback 为默认基准（每例跑两遍），`--mode llm` 单独产出 `agent/eval/results_llm.json` / `results_llm.md`（默认 1 遍，`--passes 2` 可测确定性）。两者判定规则相同，LLM 结果与失败分析见 `agent/08_agent_eval.md`。
 - 对话为单轮问答；不含多轮记忆、用户鉴权、SSE 断点续传。
 - `data/` 内含完整申请数据，仅在本私有仓库中保存；如需公开仓库，应先从历史中移除 `data/`，而不是只删除当前文件。
 

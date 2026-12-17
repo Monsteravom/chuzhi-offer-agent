@@ -24,7 +24,7 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 ```
 
 - **模式**：`AGENT_MODE=auto`（默认）在 `.env` 配置了 `OPENAI_API_KEY` 时走 LLM，否则走确定性 fallback；`fallback` / `llm` 可强制模式。模型失败或 6 轮工具调用未终止时自动降级，并在 `mode` 中如实标注 `fallback`。
-- 当前 `.env` 配了 SenseNova 接口（OpenAI 兼容）；24 条评测与自动化测试固定 `AGENT_MODE=fallback`（`conftest.py` 与 `run_eval`）。LLM 路径的歧义处理与不确定性标注由 `agent/llm_planner.py` 确定性守卫（见下「边界与失败处理」），但 LLM 仍未进入 24 条自动评测，见 `agent/08_agent_eval.md`「评测局限」。
+- 当前 `.env` 配了 SenseNova 接口（OpenAI 兼容）；自动化测试用 mock，不调用真实模型（`conftest.py` 固定 `AGENT_MODE=fallback`）。24 条评测支持 `--mode llm`（默认 1 遍、单独写 `results_llm.json`/`results_llm.md`）；LLM 路径的歧义处理与不确定性标注由 `agent/llm_planner.py` 确定性守卫（见下「边界与失败处理」）及模型请求 30s 超时/1 次重试保护，结果见 `agent/08_agent_eval.md`。
 - 演示慢响应/中断：`AGENT_ARTIFICIAL_DELAY_MS=120000 python -m uvicorn agent.server:app --port 8000`（默认 0）。
 
 ## 架构
@@ -83,8 +83,11 @@ AGENT_MODE=fallback python -m agent.cli "NEU 是什么档位的学校？"
 
 ```bash
 python -m db.run_checks          # 11 条数据/映射断言
-pytest -q                        # 90 个用例
-python -m agent.eval.run_eval    # 24 条评测，每例两遍比对确定性
+pytest -q                        # 93 个用例
+python -m agent.eval.run_eval            # fallback：24 条，每例两遍比对确定性 → results.json
+python -m agent.eval.run_eval --mode llm # LLM：需密钥，默认 1 遍 → results_llm.json（--passes 2 / --concurrency N 可选）
 ```
+
+LLM 路径首轮 24 条实测（SenseNova，1 遍）：工具选择 66.7%、答案正确 33.3%、来源一致 100%、幻觉 0%、失败恢复 100%，22 例 llm / 2 例降级 fallback；失败分类（模型乱码工具调用、查询口径差异、字面断言过严）见 `agent/08_agent_eval.md`「LLM 模式评测」。
 
 评测与失败分析详见 `agent/08_agent_eval.md`；工具契约详见 `agent/tool_contract.md`。

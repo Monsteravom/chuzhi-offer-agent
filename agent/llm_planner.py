@@ -23,6 +23,10 @@ from agent.tools import STATS_MAX_GROUPS, TOOLS, call_tool
 
 MAX_TOOL_ROUNDS = 6
 MAX_TOOL_ROUNDS_EXCEEDED = "MAX_TOOL_ROUNDS_EXCEEDED"
+# Keep a hung model request from stalling a run (and a 24-case eval) forever:
+# the SDK raises, LLMPlannerError is raised, and the runner degrades to fallback.
+LLM_REQUEST_TIMEOUT_SECONDS = 30.0
+LLM_MAX_RETRIES = 1
 
 SYSTEM_PROMPT = """你是留学申请数据的问答助手，只能通过调用工具回答问题。
 
@@ -203,7 +207,15 @@ class LLMPlanner:
             raise LLMPlannerError("no OPENAI_API_KEY configured")
         from openai import OpenAI
 
-        return OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL), OPENAI_MODEL
+        return (
+            OpenAI(
+                api_key=OPENAI_API_KEY,
+                base_url=OPENAI_BASE_URL,
+                timeout=LLM_REQUEST_TIMEOUT_SECONDS,
+                max_retries=LLM_MAX_RETRIES,
+            ),
+            OPENAI_MODEL,
+        )
 
     def _resolve_client(self):
         if self._client is not None:

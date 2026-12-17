@@ -21,8 +21,7 @@ from pydantic import BaseModel, field_validator
 
 from agent import runner as runner_module
 from agent.planner import AgentAnswer, FallbackPlanner
-from agent.runner import create_run, execute_run
-from common.config import AGENT_MODE, OPENAI_API_KEY
+from agent.runner import create_run, execute_run, pick_mode
 from common.db import connect
 
 HEARTBEAT_SECONDS = 10.0
@@ -96,9 +95,7 @@ def create_app() -> FastAPI:
 
 
 def _mode_label() -> str:
-    if AGENT_MODE in ("llm", "fallback"):
-        return AGENT_MODE
-    return "llm" if OPENAI_API_KEY else "fallback"
+    return pick_mode()
 
 
 def _sse(event_type: str, payload: dict) -> str:
@@ -130,12 +127,13 @@ def chat_events(question: str):
             def on_event(event_type: str, payload: dict) -> None:
                 events.put(("tool", event_type, payload))
 
-            run_id = create_run(conn, question)
+            mode = pick_mode()
+            run_id = create_run(conn, question, mode)
             state["run_id"] = run_id
-            events.put(("meta", {"run_id": run_id, "mode": _mode_label()}))
+            events.put(("meta", {"run_id": run_id, "mode": mode}))
             if ARTIFICIAL_DELAY_SECONDS:
                 time.sleep(ARTIFICIAL_DELAY_SECONDS)
-            answer = execute_run(conn, run_id, question, on_event=on_event)
+            answer = execute_run(conn, run_id, question, mode, on_event=on_event)
             if state["cancelled"]:
                 # The client left during the run: cancellation wins over the
                 # status execute_run just wrote.

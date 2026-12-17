@@ -7,6 +7,10 @@ import os
 # Must be set before common.config is imported anywhere in the test process.
 # 127.0.0.1, not localhost: localhost resolution stalls ~21s per connection here.
 os.environ["DATABASE_URL"] = "postgresql://lab:lab@127.0.0.1:5432/lab_test"
+# Tests must be deterministic and offline: never call a real model just because
+# the developer's .env has a key. LLM-path tests pass mode="llm" explicitly or
+# monkeypatch config.
+os.environ["AGENT_MODE"] = "fallback"
 
 import psycopg
 import pytest

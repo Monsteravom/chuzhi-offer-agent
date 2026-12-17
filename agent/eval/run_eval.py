@@ -54,9 +54,9 @@ def run_case(conn: psycopg.Connection, case: dict) -> dict:
                 return real_call_tool(inner_conn, name, args)
 
             with patch.object(planner_module, "call_tool", fake_call_tool):
-                answer = run_agent(conn, case["question"])
+                answer = run_agent(conn, case["question"], mode="fallback")
         else:
-            answer = run_agent(conn, case["question"])
+            answer = run_agent(conn, case["question"], mode="fallback")
     except Exception as error:  # noqa: BLE001 - a crash is itself a result
         return {
             "id": case["id"],

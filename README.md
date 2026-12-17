@@ -15,7 +15,7 @@
 | 匹配覆盖（记录级） | 申请学校 **71.9%**；本科院校 **65.4%** | `data_backend/03_mapping.md` |
 | 30 条人工复核 | fuzzy 自动通过 10/10；复核可解 9/10；未匹配可回收 5/10；人工推翻 AI 建议 9 处 | `data_backend/school_mapping_review.csv` |
 | Agent 评测（24 条） | 工具选择 100%、答案正确 **100%**、来源一致 100%、幻觉率 **0%**、失败恢复 100%、两次运行一致 | `agent/08_agent_eval.md`、`agent/eval/results.json` |
-| 测试与断言 | `pytest` 84 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
+| 测试与断言 | `pytest` 85 通过；映射断言 6/6 | `pytest -q`、`python -m db.run_checks` |
 
 ---
 
@@ -52,7 +52,7 @@ python -m data_backend.matching.build
 # 7) 断言：核心 5 条 + 映射 6 条
 python -m db.run_checks
 
-# 8) 测试：84 个用例（自动创建/销毁独立 lab_test 库）
+# 8) 测试：85 个用例（自动创建/销毁独立 lab_test 库）
 pytest -q
 
 # 9) 评测：24 条用例，每例跑两遍，写出 results.json / results.md
@@ -63,7 +63,7 @@ npm --prefix frontend/agent_chat ci
 npm --prefix frontend/agent_chat run build
 ```
 
-预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 84 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
+预期：`db.bootstrap` 结束 `all 5 checks passed`；`run_checks` 结束 `all 11 checks passed`；`pytest` 85 passed；评测输出 `answer accuracy: 100.0%`、`hallucination rate: 0.0%`、`determinism: OK`；前端 `vite build` 通过。
 
 > 强制校验原始文件未被改动（仓库根目录执行）：`sha256sum -c data/SHA256SUMS`。
 
@@ -139,7 +139,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 ├── frontend/
 │   ├── agent_chat/           Vite + React 对话界面
 │   └── C2_agent_ui.md        界面说明与走查清单
-├── tests/                    pytest（matching + agent，共 84 个）
+├── tests/                    pytest（matching + agent，共 85 个）
 ├── docs/adr/                 3 条 ADR + agent 配置
 └── .scratch/offer-agent/     spec、ticket 草稿、GitHub Issue 映射
 ```
@@ -155,7 +155,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 
 ## 已知边界
 
-- 本机没有可用的模型密钥：**真实 LLM 调用未实测**，LLM 路径由 `tests/agent/test_llm.py` 的 7 条 mock 测试覆盖（工具执行、事件结构一致、降级、轮数上限与载荷体积守卫）。填好 `.env` 后 `AGENT_MODE=auto` 即启用。
+- LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`，`agent.eval.run_eval` 固定以 fallback 模式评测）。填好 `.env` 后 `AGENT_MODE=auto` 即启用。
 - 评测只覆盖 fallback 模式、24 条小样本，期望数字与当前数据快照绑定（详见 `agent/08_agent_eval.md` 的「评测局限」）。
 - 对话为单轮问答；不含多轮记忆、用户鉴权、SSE 断点续传。
 - `data/` 内含完整申请数据，仅在本私有仓库中保存；如需公开仓库，应先从历史中移除 `data/`，而不是只删除当前文件。

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,6 +56,43 @@ def test_chat_event_order_contract(client):
     assert len(run_ids) == 1
     meta_payload = events[0][1]
     assert meta_payload["mode"] == "fallback"
+
+
+def test_chat_uses_llm_planner_when_configured(client, monkeypatch):
+    import common.config as config
+    from agent.llm_planner import LLMPlanner
+
+    class ScriptedClient:
+        chat = SimpleNamespace(completions=SimpleNamespace(create=None))
+
+        def __init__(self):
+            reply = SimpleNamespace(
+                content="NEU 对应 Northeastern University（Top 51-100）。",
+                tool_calls=None,
+            )
+            self.chat = SimpleNamespace(
+                completions=SimpleNamespace(
+                    create=lambda **kwargs: SimpleNamespace(
+                        choices=[SimpleNamespace(message=reply)]
+                    )
+                )
+            )
+
+    monkeypatch.setattr(config, "AGENT_MODE", "auto")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        LLMPlanner, "_default_client", lambda self: (ScriptedClient(), "mock-model")
+    )
+
+    response = client.post("/api/chat", json={"question": "NEU 是什么档位的学校？"})
+    events = _parse_sse(response.text)
+    meta = events[0][1]
+    done = events[-1][1]
+    assert meta["mode"] == "llm"
+    assert done["mode"] == "llm"
+
+    fetched = client.get(f"/api/runs/{meta['run_id']}").json()
+    assert fetched["run"]["mode"] == "llm"
 
 
 def test_chat_out_of_scope_has_no_tool_events(client):

@@ -6,3 +6,7 @@ __pycache__/
 node_modules/
 dist/
 *.log
+# Raw input data is not distributed in this public repository.
+data/application_details.json
+data/school_rank.json
+data/软科总榜单.csv

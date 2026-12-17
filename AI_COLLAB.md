@@ -48,14 +48,14 @@
 
 - **原文**：`/ask-matt` 参数 `github仓库中并未提交对应的issues`
 - **设计意图**：用户发现 GitHub 仓库里没有 issue，指出 AI 之前按本地 markdown tracker 发布的选择与实际不符。
-- **AI 的输出质量**：AI 之前确实按 `/setup-matt-pocock-skills` 选了本地 tracker，把 ticket 写进 `.scratch/` 而没有创建 GitHub Issue。被指出后 AI 做了三件事：写脚本把 19 张票同步为 GitHub Issues #1–#19（带 `ready-for-agent` 标签与原生 blocked-by 关系，并逐条验证 `blocked_by` 数量）；把 `docs/agents/issue-tracker.md` 与 `CLAUDE.md` 切到 GitHub；补了标签词表（含 `wontfix`）。后续所有 ticket 都直接在 GitHub 跟踪（提交 `1fdb48a`）。
+- **AI 的输出质量**：AI 之前确实按 `/setup-matt-pocock-skills` 选了本地 tracker，把 ticket 写进 `.scratch/` 而没有创建 GitHub Issue。被指出后 AI 做了三件事：写脚本把 19 张票同步为 GitHub Issues #1–#19（带 `ready-for-agent` 标签与原生 blocked-by 关系，并逐条验证 `blocked_by` 数量）；把 `docs/agents/issue-tracker.md` 与 `CLAUDE.md` 切到 GitHub；补了标签词表（含 `wontfix`）。后续所有 ticket 都直接在 GitHub 跟踪（提交 `f638fe5`）。
 - **如何改进**：用户早先选择了「Local markdown（推荐）」，但仓库要求最终在 GitHub 上可见；说明「tracker 选择」需要和交付/协作对象绑定，不能只看本机方便。
 
 ### P5 — 逐票施工 + 两轴 code review
 
 - **原文**：`/implement #1`
 - **设计意图**：按 ticket 交付，每张票跑 `tdd` 红绿循环并在完成前跑 `/code-review`（Standards 轴 + Spec 轴）。
-- **AI 的输出质量**：实现本身一次通过；code review 两个子代理发现了真实问题：`sha256sum -c data/SHA256SUMS` 在仓库根目录跑不通（文件内是裸文件名，AI 之前的关闭评论声称通过，不属实）、缺少「一条命令」基线、发布脚本漏 `wontfix`、两套 SQL 切分方式等。AI 修复并提交 `65299f9`，在 #1 追加评论纠正记录。
+- **AI 的输出质量**：实现本身一次通过；code review 两个子代理发现了真实问题：`sha256sum -c data/SHA256SUMS` 在仓库根目录跑不通（文件内是裸文件名，AI 之前的关闭评论声称通过，不属实）、缺少「一条命令」基线、发布脚本漏 `wontfix`、两套 SQL 切分方式等。AI 修复并提交 `014078e`，在 #1 追加评论纠正记录。
 - **如何改进**：从此约定「报告里的每个数字必须由命令复核」，后续每张票都用同样的 seam 测试 + review 流程。
 
 ### P6 — 评测集先行
@@ -73,7 +73,7 @@
 |---|---|---|---|---|
 | 1 | 推荐 **SQLite** 作为运行库（零配置、便于复现） | 用户在 Q5 直接否决 | 与题目推荐 PG/MySQL 8 不符，且用户要求真实 PostgreSQL | 改用 `postgres:16` Docker Compose（healthcheck、命名 volume）；`db/bootstrap.py` 等全部适配 PG |
 | 2 | 推荐 **非流式** `POST /api/chat` JSON | 用户在 Q13 直接否决，要求 SSE 流式 | 前端需要实时展示工具轨迹与增量回答 | 改为 SSE 固定事件顺序（`meta→tool_start/tool_end→delta→sources→uncertainty→done`），前端 `fetch + ReadableStream` 解析，写入 ADR-0003 |
-| 3 | #1 关闭评论声称 `sha256sum -c data/SHA256SUMS` 通过 | code-review Spec 轴子代理在仓库根目录实际执行失败 | `SHA256SUMS` 里是裸文件名，只能 `cd data` 后跑；这是不实的验收声明 | SHA256SUMS 改为根相对路径；在 #1 追加评论纠正；修复提交 `65299f9` |
+| 3 | #1 关闭评论声称 `sha256sum -c data/SHA256SUMS` 通过 | code-review Spec 轴子代理在仓库根目录实际执行失败 | `SHA256SUMS` 里是裸文件名，只能 `cd data` 后跑；这是不实的验收声明 | SHA256SUMS 改为根相对路径；在 #1 追加评论纠正；修复提交 `014078e` |
 | 4 | L1 精确索引把 `Taizhou University` 解析为「泰州学院」 | TDD 测试断言歧义时发现（软科参考数据中台州学院与泰州学院共用英文名；五邑大学与武夷学院共用 `Wuyi University`） | 同名参考静默覆盖，违反 ADR-0001（歧义不静默裁定） | 精确索引也改成碰撞检测：多候选 → `needs_review=true`、标准校名留空；后续所有词典条目加载时强校验目标存在 |
 | 5 | 复核队列的系统首选候选（如 `University of Michigan→Flint 0.889`、`Chicago→Loyola`、`University of Minnesota→Maine`、`Bentley→Belmont/Bradley`） | 30 条人工复核逐条审阅，**人工推翻 9 处**；系统首选采纳率仅 6/10 | 模糊首选把校区/同名城市排错，甚至指向不存在的参考校 | 人工裁定写回为 `match_method=manual`，改判时刷新档位；复核结论写入 `school_mapping_review.csv`，并在 03_mapping.md 披露 |
 | 6 | 单测里写 `NEU` 档位为 `Top 31-50` | 运行测试失败（实际是 `Top 51-100`） | AI 凭印象写了期望值 | 以参考数据 `school_rank.json` 为准改正测试；不再手写未经核对的数字 |
@@ -106,7 +106,7 @@
 
 - **模糊业务定义**：`Waiting` 是否算负样本、`AD无奖/AD小奖/Offer` 如何合并、`Target` 定义 —— 由人确定口径（本题采用 Waiting 单列、不计入默认录取率分母，并在 `offer_stats` 与 `GLOSSARY.md` 写明）。
 - **需要背锅的结论**：录取率的业务解读、误配成本、最终提交判断 —— 人确认。
-- **隐私数据**：9,191 条申请自由文本可能包含个人信息，提交前脱敏；工具返回只展示聚合与记录 id；不把全量数据塞给模型「看一眼」。
+- **隐私数据**：9,191 条申请自由文本可能包含个人信息，提交前脱敏；工具返回只展示聚合与记录 id；不把全量数据塞给模型「看一眼」。公开仓库已通过 `git filter-repo` 从全部历史移除 `data/` 原始数据（保留 `data/README.md` 与 `SHA256SUMS` 校验哈希），原始文件仅在本地/笔试材料中按需放置且被 `.gitignore` 忽略。
 - **强确定性计算**：所有数字必须由 SQL/脚本/测试复核，不能靠模型口算或记忆；`AI_COLLAB` 中的数字都给出处（§8）。
 
 ### 上下文长度、工具调用、执行环境、模型版本、温度与随机性
@@ -210,7 +210,7 @@
 | 9,191 申请记录 / 382 申请学校参考 / 839 软科院校 | `python -m db.bootstrap`；`db/checks/core.sql` |
 | 覆盖率 applied 71.9% / undergrad 65.4%（记录级） | `python -m data_backend.matching.build`；`python -m db.run_checks mapping`；`data_backend/03_mapping.md` |
 | 30 条复核：fuzzy 自动通过 10/10、复核可解 9/10、未匹配可回收 5/10；人工推翻 9 处 | `python -m data_backend.matching.build` 后 `python -m data_backend.matching.review --generate/--apply`；`data_backend/school_mapping_review.csv` |
-| 评测修复前 91.7% / 8.3% | `agent/eval/results_baseline.json`（提交 `bf3d392`）；`git show bf3d392:agent/eval/results.json` |
+| 评测修复前 91.7% / 8.3% | `agent/eval/results_baseline.json`（提交 `e54ffb9`）；`git show e54ffb9:agent/eval/results.json` |
 | 评测修复后 100% / 0% | `python -m agent.eval.run_eval` → `agent/eval/results.json`、`agent/eval/results.md` |
 | LLM 路径 24 条评测（最终语义断言重打分）：工具选择 100% / 答案 100% / 来源 100% / 幻觉 0% / 失败恢复 100% / 不确定性 100%；22 llm + 2 fallback；时延 avg 24.1s / p50 13.8s | `python -m agent.eval.run_eval --mode llm` → `agent/eval/results_llm.json`、`agent/eval/results_llm.md`；重打分 `--rescore` |
 | LLM 语义断言修复后重打分（同一批输出，不调模型） | `python -m agent.eval.run_eval --rescore agent/eval/results_llm.json` |

@@ -9,7 +9,7 @@
 > python -m agent.eval.run_eval --mode llm   # 需要 .env 中的 OPENAI_API_KEY
 > ```
 >
-> 结果文件：修复前快照 `agent/eval/results_baseline.json`（对应提交 `bf3d392`），fallback 修复后 `agent/eval/results.json` 与 `agent/eval/results.md`，LLM 路径 `agent/eval/results_llm.json` 与 `agent/eval/results_llm.md`。本文每个数字都来自这些文件，由 `agent/eval/run_eval.py` 直接产出。
+> 结果文件：修复前快照 `agent/eval/results_baseline.json`（对应提交 `e54ffb9`），fallback 修复后 `agent/eval/results.json` 与 `agent/eval/results.md`，LLM 路径 `agent/eval/results_llm.json` 与 `agent/eval/results_llm.md`。本文每个数字都来自这些文件，由 `agent/eval/run_eval.py` 直接产出。
 
 ## 结论（先行）
 
@@ -55,7 +55,7 @@
 | 不确定性标注正确率 | 91.7% | 100.0% |
 | 两次运行一致性 | 一致 | 一致 |
 
-> 修复前数据可用 `git show bf3d392:agent/eval/results.json` 核对；修复后数据由当前 `run_eval` 重新生成。
+> 修复前数据可用 `git show e54ffb9:agent/eval/results.json` 核对；修复后数据由当前 `run_eval` 重新生成。
 
 ## 失败案例
 

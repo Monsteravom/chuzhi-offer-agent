@@ -22,9 +22,21 @@
 
 ---
 
+## 数据准备（原始数据不随仓库分发）
+
+本仓库已从 git 历史中移除原始申请数据。运行前请从笔试材料取得以下三份文件并放入 `data/`（已加入 `.gitignore`，不会被提交）：
+
+- `data/application_details.json`
+- `data/school_rank.json`
+- `data/软科总榜单.csv`
+
+```bash
+sha256sum -c data/SHA256SUMS
+```
+
 ## 快速开始（从零复现）
 
-前置：Docker Desktop 正在运行（PostgreSQL 16 容器）；Python 3.13；Node.js（验证于 v26.14.0；≥20 应可）。Windows 上以下命令在 Git Bash / PowerShell 均可执行。
+前置：已按上方「数据准备」把三份原始文件放入 `data/`；Docker Desktop 正在运行（PostgreSQL 16 容器）；Python 3.13；Node.js（验证于 v26.14.0；≥20 应可）。Windows 上以下命令在 Git Bash / PowerShell 均可执行。
 
 ```bash
 # 1) 启动数据库（healthcheck 通过后再继续）
@@ -118,7 +130,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 | B1 Agent Demo | `agent/07_demo.md`（启动/架构/工具边界/取舍）、`agent/tools.py`（4 个只读工具）、`agent/tool_contract.md`、`agent/planner.py`（降级规划器）、`agent/llm_planner.py`（LLM 工具调用）、`agent/runner.py`（轨迹落库）、`agent/server.py`（SSE）、`agent/cli.py` |
 | B2 加分：评测 | `agent/eval/cases.json`（24 条）、`agent/eval/run_eval.py`（`--mode llm` / `--passes` / `--concurrency` / `--rescore`）、`agent/eval/results.json`、`agent/eval/results_llm.json`、`agent/eval/results_baseline.json`、`agent/08_agent_eval.md` |
 | C2 Agent 对话界面 | `frontend/agent_chat/`（Vite + React；`src/*.test.*` 13 条 Vitest + React Testing Library 自动化测试）、`frontend/C2_agent_ui.md`（协议、取舍、业务价值/风险/指标、自动化测试与手动走查清单） |
-| 数据与数据库 | `data/`（原始三文件 + `SHA256SUMS`）、`db/schema.sql`、`db/seed.py`、`db/bootstrap.py`、`db/checks/{core,mapping}.sql`、`db/run_checks.py`、`docker-compose.yml` |
+| 数据与数据库 | `data/README.md` + `data/SHA256SUMS`（原始三文件不随公开仓库分发，按数据准备放置）、`db/schema.sql`、`db/seed.py`、`db/bootstrap.py`、`db/checks/{core,mapping}.sql`、`db/run_checks.py`、`docker-compose.yml` |
 | 通用 | `AI_COLLAB.md`、`README.md`、`GLOSSARY.md`、`docs/adr/0001–0003`、`.scratch/offer-agent/spec.md` |
 | 过程记录 | GitHub Issues #1–#19（`Monsteravom/chuzhi-offer-agent`，带原生 blocked-by 关系） |
 
@@ -127,7 +139,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 ```text
 .
 ├── README.md / AI_COLLAB.md / GLOSSARY.md / CLAUDE.md
-├── data/                     原始三份数据（只读）+ SHA256SUMS
+├── data/                     README + SHA256SUMS（原始三份数据不随仓库分发）
 ├── docker-compose.yml        postgres:16（healthcheck、命名 volume）
 ├── db/                       schema、seed、bootstrap、checks（core/mapping）
 ├── data_backend/
@@ -167,7 +179,7 @@ curl -N -X POST http://127.0.0.1:8000/api/chat -H "Content-Type: application/jso
 - LLM 路径已通过 OpenAI 兼容接口（SenseNova，见 `.env`）在 CLI 与 SSE 接口上实测（`mode=llm`）；自动化测试仍使用 mock，不依赖网络与密钥（`conftest.py` 固定 `AGENT_MODE=fallback`；`run_eval` 默认评测 fallback，`--mode llm` 评测 LLM）。填好 `.env` 后 `AGENT_MODE=auto` 即按 LLM 启用。歧义与不确定性已加确定性保护：系统提示要求歧义时列出候选并按原文检索；`LLMPlanner` 从工具信封推导 `uncertainty`（歧义/未匹配/截断/空结果 → `medium`，工具失败/未调用工具 → `high`），若模型用候选标准名检索歧义校名则触发守卫、降级 fallback 并改标 `mode=fallback`；答案缺候选时会确定性补上歧义说明；单次模型请求 30s 超时、最多 1 次重试。24 条自动评测支持 `--mode llm`（需 `.env` 密钥；默认 1 遍，`--passes 2` 可测确定性、`--concurrency N` 可并发、`--rescore` 重打分；写 `results_llm.json` / `results_llm.md`）。最终 SenseNova 实测（1 遍 + 语义断言重打分）：工具选择 100%、答案正确 100%、来源一致 100%、幻觉 0%、失败恢复 100%、不确定性标注 100%；22 例 llm / 2 例降级 fallback（S2/O3，Provider 调用失败，如实标注），平均时延 24.1s（p50 13.8s，未统计 token 成本）。LLM 模式用 16 条用例的 `llm_must_include` 同义备选与 3 条 `llm_expect_uncertainty`，且仍是关键词匹配而非完整事实核验；Provider 偶发失败会降级 fallback。默认演示与基准对比仍建议 fallback。
 - 评测为 24 条小样本，期望数字与当前数据快照绑定；fallback 为默认基准（每例跑两遍），`--mode llm` 单独产出 `agent/eval/results_llm.json` / `results_llm.md`（默认 1 遍，`--passes 2` 可测确定性）。fallback 使用字面断言；LLM 额外支持语义断言（文本归一化、`llm_must_include` 同义备选、`llm_expect_uncertainty`），LLM 结果与失败分析见 `agent/08_agent_eval.md`。
 - 对话为单轮问答；不含多轮记忆、用户鉴权、SSE 断点续传。
-- `data/` 内含完整申请数据，仅在本私有仓库中保存；如需公开仓库，应先从历史中移除 `data/`，而不是只删除当前文件。
+- 本公开仓库的 git 历史已移除原始申请数据；`data/` 仅保留 `README.md` 与 `SHA256SUMS`，三份原始文件被 `.gitignore` 忽略、需按「数据准备」自行放置后运行与校验。
 
 ## 数据哈希校验
 
